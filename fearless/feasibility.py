@@ -171,11 +171,39 @@ class Shortfall:
         who = " and ".join(
             f"{p} (game{'s' if len(g) > 1 else ''} {', '.join(map(str, g))})" for p, g in by_player.items()
         )
-        champs = ", ".join(sorted(namer(c) for c in self.champions)) if self.champions else "none"
-        return (
-            f"{who} need {len(self.slots)} picks, but only {len(self.champions)} usable "
-            f"champion(s) are left for them: {champs}. Short by {self.missing}."
-        )
+        verb = "needs" if len(by_player) == 1 else "need"
+        n = len(self.champions)
+        champs = ", ".join(sorted(namer(c) for c in self.champions))
+        if n == 0:
+            left = "no usable champions are left for them"
+        elif n == 1:
+            left = f"only 1 usable champion is left for them: {champs}"
+        else:
+            left = f"only {n} usable champions are left for them: {champs}"
+        return f"{who} {verb} {plural(len(self.slots), 'pick')}, but {left}. Short by {self.missing}."
+
+
+def plural(n: int, word: str) -> str:
+    return f"{n} {word}" if n == 1 else f"{n} {word}s"
+
+
+def merge_by_player(shortfalls: list[Shortfall]) -> list[Shortfall]:
+    """Join shortfalls that involve the same player so each player is named once.
+
+    Groups from `hall_violators` never share champions unless they share slots,
+    so merging keeps `missing` additive.
+    """
+    merged: list[Shortfall] = []
+    for sf in shortfalls:
+        players = {s.player for s in sf.slots}
+        for m in merged:
+            if players & {s.player for s in m.slots}:
+                m.slots = sorted(set(m.slots) | set(sf.slots))
+                m.champions = sorted(set(m.champions) | set(sf.champions))
+                break
+        else:
+            merged.append(Shortfall(list(sf.slots), list(sf.champions)))
+    return merged
 
 
 @dataclass
@@ -261,10 +289,10 @@ def check_team(
 
     matching = max_matching(adj)
     assignment = {s: key[-1] for s, key in matching.items()}
-    shortfalls = [
+    shortfalls = merge_by_player([
         Shortfall(sorted(lefts), sorted({k[-1] for k in rights}))
         for lefts, rights in hall_violators(adj, matching)
-    ]
+    ])
 
     margins = {}
     for player in team.players:

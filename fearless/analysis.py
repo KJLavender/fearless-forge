@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from .feasibility import Plan, TeamFeasibility, check_team
+from .feasibility import Plan, TeamFeasibility, check_team, plural
 from .models import Mode, Series
 
 LEVELS = ("danger", "warning", "watch")
@@ -43,14 +43,15 @@ def exhaustion_warnings(
         need = have - margin
         if margin < 0:
             out.append(Alert("danger", player,
-                f"{player} has {have} usable champion(s) left but may need to play {need} more game(s)."))
+                f"{player} has {plural(have, 'usable champion')} left but may need to play "
+                f"{plural(need, 'more game')}."))
         elif margin == 0:
             out.append(Alert("warning", player,
-                f"{player} has exactly {have} champions for {need} games: no spare. "
+                f"{player} has exactly {plural(have, 'champion')} for {plural(need, 'game')}: no spare. "
                 "Every one of them has to be played, and bans can force an off-pool pick."))
         elif margin == 1:
             out.append(Alert("watch", player,
-                f"{player} has only 1 spare champion ({have} left for {need} games)."))
+                f"{player} has only 1 spare champion ({have} left for {plural(need, 'game')})."))
 
     for champ, shortfalls in report.breakers.items():
         detail = " ".join(sf.explain(namer) for sf in shortfalls)
@@ -121,13 +122,13 @@ def pressure_targets(
 
         parts = []
         if new_holes > 0:
-            parts.append(f"they can no longer fill {new_holes} more slot(s) with pool champions")
+            parts.append(f"they can no longer fill {plural(new_holes, 'more slot')} with pool champions")
         if len(players) > 1:
             parts.append(f"flex pick for {' and '.join(players)}")
         for p in players:
             before_m, after_m = base.margins.get(p, 0), after.margins.get(p, 0)
             if after_m < 0:
-                parts.append(f"{p} would be {-after_m} champion(s) short")
+                parts.append(f"{p} would be {plural(-after_m, 'champion')} short")
             elif after_m == 0:
                 parts.append(f"{p} would have no spare")
             elif after_m == 1:

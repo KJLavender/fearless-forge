@@ -43,7 +43,7 @@ def test_planner_flags_game_five_problem():
     errors = " ".join(e.value for e in at.error)
     assert "Can't finish the series" in errors
     text = all_text(at)
-    assert "Ridge (games 3, 4, 5) need 3 picks" in text
+    assert "Ridge (games 3, 4, 5) needs 3 picks, but only 2 usable champions are left" in text
 
 
 def test_fill_suggestion_and_clear():

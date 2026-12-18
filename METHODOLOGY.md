@@ -54,9 +54,9 @@ We find it from the maximum matching itself, using the same idea as the proof of
 - every reached champion is already matched to a reached slot (otherwise there would be an augmenting path and the matching wouldn't be maximum), so
 - the group has exactly one more slot than champions for each unmatched slot it contains.
 
-Overlapping groups are merged. Each group becomes a sentence like:
+Groups that share a slot or a player are merged, so each player is named once. Each group becomes a sentence like:
 
-> Ridge (games 3, 4, 5) need 3 picks, but only 2 usable champion(s) are left for them: Aatrox, K'Sante. Short by 1.
+> Ridge (games 3, 4, 5) needs 3 picks, but only 2 usable champions are left for them: Aatrox, K'Sante. Short by 1.
 
 The group only contains players who are actually involved. Players with plenty of options never show up in it.
 
@@ -86,7 +86,7 @@ To rank the opponent's champions, we remove each champion they can still use, on
 - **Pressure change**: how much tighter their players get. Each player adds a pressure value based on their spare count: 0 for 3 or more, 1 for 2, 2 for 1, 4 for 0, and 8 + 4 per missing champion below 0. The pressure grows fast near zero because a player with no spare is where bans start to bite.
 - **Flex bonus** (0.25 per extra player who uses it): a small tie-breaker for champions that several of their players rely on.
 
-The explanation shown to the coach is built from the same numbers ("flex pick for Grimtooth and Hollow; Hollow would be 1 champion(s) short").
+The explanation shown to the coach is built from the same numbers ("flex pick for Grimtooth and Hollow; Hollow would be 1 champion short").
 
 How to take the champion away depends on the rule:
 

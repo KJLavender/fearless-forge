@@ -25,7 +25,7 @@ def test_bottleneck_is_the_flex_champion_on_the_thin_pool():
     assert "flex pick" in targets[0].explanation
     # Removing Yone leaves rmid with 2 champions for 3 games.
     assert targets[0].new_holes == 1
-    assert "no longer fill 1 more slot" in targets[0].explanation
+    assert "no longer fill 1 more slot with" in targets[0].explanation
 
 
 def test_we_can_play_flag():

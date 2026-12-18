@@ -188,3 +188,14 @@ def test_include_practice_toggle():
     s = make_series((blue, red), best_of=3)
     assert check_team(s, "Blue").deficit == 0
     assert check_team(s, "Blue", include_practice=False).deficit == 1
+
+
+def test_shortfalls_for_one_player_are_merged_and_grammar_is_clean():
+    blue = make_team("Blue", {"top": ["Aatrox"]})
+    red = make_team("Red", {"rtop": ["Renekton", "Gnar", "Jax"]})
+    g1 = game(1, {"top": "Aatrox"}, {"rtop": "Renekton"}, winner="Red")
+    s = make_series((blue, red), best_of=3, games=[g1])
+    r = check_team(s, "Blue")
+    (sf,) = r.shortfalls
+    assert sf.missing == 2
+    assert sf.explain() == "top (games 2, 3) needs 2 picks, but no usable champions are left for them. Short by 2."
