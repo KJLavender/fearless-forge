@@ -1,0 +1,110 @@
+# Fearless Forge
+
+**English** | [繁體中文](README.zh-TW.md)
+
+Fearless Forge helps League of Legends coaches plan a whole Fearless Draft series instead of one game at a time.
+
+In Fearless Draft, a champion picked in one game of a best-of-3 or best-of-5 can't be picked again later in that series. Every pick uses up a champion you might need in game 4 or 5. Fearless Forge keeps track of what each player still has. It warns you before someone runs out, and it points at the opponent champions worth banning or taking first.
+
+![Overview of the demo series](docs/images/overview.png)
+
+## The problem
+
+Most teams track Fearless picks in a spreadsheet. A sheet can show which champions are gone. It can't easily answer questions like "if our mid plays Jayce now, can our top laner still get through game 5?" That gets hard when two players share a champion (a "flex pick"): each player looks fine on their own, but together they don't have enough.
+
+## What it does
+
+- **Draft log**: enter each game's picks, bans and winner. Locked champions drop out of the pick lists and turn grey everywhere.
+- **Overview**: for both teams, checks whether every player can finish the series on champions from their own pool. You get one of three answers: *OK*, *at risk* (one enemy pick would break it) or *can't finish*, with the exact players and games that come up short.
+- **Series planner**: pencil in picks for the games still to come. The whole plan is checked at once, and it shows one way to fill the empty slots.
+- **Ban & deny targets**: ranks the opponent's champions by how much losing them would hurt their series. It also marks the ones you can play yourself. Under Hard Fearless, picking a champion takes it away from them for the rest of the series, while a ban only lasts one game.
+- **Rules**: Hard Fearless (a pick locks the champion for both teams; this is the rule LoL Esports uses), Soft Fearless (locks it only for the team that picked it), or no Fearless. There is an optional "unlock everything for the final game" switch. Bans never carry over.
+- **Your own data**: edit pools in the app, import a CSV, and save or load the whole series as a JSON file.
+
+## Try the demo series
+
+The app opens with a made-up best-of-5 between **Skyforge** and **Iron Wolves**, tied 1-1 after two games.
+
+1. **Overview**: Skyforge is *at risk*. Their top laner Ridge has exactly three champions left for up to three games, and one of them, K'Sante, is also in Iron Wolves' pool. If Iron Wolves pick K'Sante first, Ridge runs out.
+2. **Series planner**: put Jayce on the mid laner Halcyon in game 3. The app turns red: Jayce was also one of Ridge's three champions, so Ridge can't cover games 3, 4 and 5.
+
+   ![Planner catching a problem two games ahead](docs/images/planner.png)
+
+3. **Ban & deny targets**: Gragas is Iron Wolves' biggest weak spot, because both their top laner and jungler need it. K'Sante shows up as a **key pick**: taking it protects Skyforge's top lane and breaks Iron Wolves' plan at the same time.
+
+   ![Ban and deny targets](docs/images/targets.png)
+
+## Run it locally
+
+You need Python 3.11 or newer.
+
+```bash
+git clone https://github.com/KJLavender/fearless-forge.git
+cd fearless-forge
+python -m venv .venv
+# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+The app opens at http://localhost:8501.
+
+To run the tests:
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+## Using your own teams
+
+Champion pools are a CSV file with one row per player and champion:
+
+```csv
+team,player,role,champion,tier
+Skyforge,Ridge,Top,Jayce,main
+Skyforge,Ridge,Top,K'Sante,ok
+Skyforge,Halcyon,Mid,Galio,practice
+```
+
+- `role` is Top, Jungle, Mid, Bot or Support.
+- `tier` is `main`, `ok` or `practice`. It's optional and defaults to `main`. The sidebar switch "Count practice picks" lets you plan with or without practice champions.
+- Champion names are forgiving: `kaisa`, `Kai'Sa` and `KaiSa` all work, and so does `Wukong`.
+
+Upload the file in the **Setup** tab, or edit the table there directly. Use **Download series** in the sidebar to save everything, including the games played so far, and load it again later.
+
+The champion list comes from Riot's Data Dragon and is stored in `data/champions.json`. To update it after a new patch:
+
+```bash
+python scripts/update_champions.py
+```
+
+## How it works
+
+The rest of a series is treated as a matching problem. Each (player, game) slot that still needs a pick has to be matched to a different champion from that player's pool. If no matching covers every slot, the team can't finish on comfort picks. The app then finds the smallest group of players and games that is short of champions and names it. The full write-up, with the reasoning behind the scores, is in [METHODOLOGY.md](METHODOLOGY.md).
+
+## Limits
+
+- A player's pool is just a list of champions they're willing to play. The app doesn't know about matchups, patches or team compositions.
+- It assumes the series could go the full distance, since that's the case you have to be ready for.
+- It doesn't know what the opponent will pick. "At risk" checks one enemy pick at a time; it doesn't search every combination.
+- Pools are entered by hand or by CSV. There is no import from match data yet.
+
+## Project layout
+
+```
+app.py                  Streamlit app
+fearless/models.py      Series, teams, players, games
+fearless/rules.py       Which champions are locked for a team in a given game
+fearless/feasibility.py Matching, shortfall explanations, plan checks
+fearless/analysis.py    Warnings, ban/deny targets, key picks
+fearless/data.py        Data Dragon champion list, CSV and JSON files
+data/                   Champion list, demo pools and demo series
+tests/                  pytest suite, including UI tests with Streamlit's AppTest
+```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+Fearless Forge isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc. Champion images are loaded from Riot's Data Dragon.

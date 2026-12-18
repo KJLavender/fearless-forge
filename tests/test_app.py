@@ -98,3 +98,28 @@ def test_soft_rule_switch():
     assert "Soft Fearless" in all_text(at)
     assert at.session_state["series"].rule.mode is Mode.SOFT
     assert "only bans work" in " ".join(c.value for c in at.caption)
+
+
+def test_loading_series_with_other_team_names():
+    from fearless.models import Series
+    from conftest import make_team
+    at = run_app()
+    at.selectbox(key="us").set_value("Iron Wolves")
+    at.run()
+    assert not at.exception
+    at.session_state["series"] = Series(3, [make_team("Alpha", {"a": ["Aatrox", "Gnar", "Jax"]}),
+                                            make_team("Beta", {"b": ["Ahri", "Azir", "Syndra"]})])
+    at.run()
+    assert not at.exception, at.exception
+    assert at.selectbox(key="us").value in ("Alpha", "Beta")
+
+
+def test_setup_apply_changes_best_of():
+    at = run_app()
+    at.radio[[r.label for r in at.radio].index("Format")].set_value(3)
+    at.button[[b.label for b in at.button].index("Apply changes")].click()
+    at.run()
+    assert not at.exception, at.exception
+    s = at.session_state["series"]
+    assert s.best_of == 3 and len(s.games) == 2  # games kept, pools unchanged
+    assert s.remaining_games() == [3]

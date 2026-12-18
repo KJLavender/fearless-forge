@@ -1,0 +1,110 @@
+# Fearless Forge
+
+[English](README.md) | **繁體中文**
+
+Fearless Forge 是給英雄聯盟教練用的工具，幫你把整個 Fearless Draft 系列賽一起規劃，而不是一場一場看。
+
+Fearless Draft（無畏選角）的規則是：BO3 或 BO5 裡，前面場次選過的英雄，後面場次就不能再選。所以每一次選角，都可能用掉第 4、5 場還需要的英雄。Fearless Forge 會幫你記下每位選手還剩哪些英雄，在有人快沒英雄可用之前先警告你，並指出對手哪些英雄值得 ban 掉或搶先選走。
+
+![示範系列賽總覽](docs/images/overview.png)
+
+## 要解決的問題
+
+現在很多隊伍是用試算表記錄 Fearless 選過的英雄。試算表看得出哪些英雄已經不能用，但很難回答這種問題：「中路這場玩 Jayce 的話，上路撐得到第 5 場嗎？」如果兩位選手共用同一隻英雄（flex pick，也就是可以打不只一個位置的英雄），就更難算：每個人單獨看都夠用，合起來卻不夠。
+
+## 功能
+
+- **選角紀錄**：輸入每場雙方的選角、ban 和勝方。被鎖住的英雄會從選單裡消失，畫面上也會變灰。
+- **總覽**：檢查雙方每位選手能不能全程只用自己英雄池裡的英雄打完系列賽。結果分三種：*沒問題*、*有風險*（對手只要選走某一隻就會出事）、*排不出來*，並直接說出是哪幾位選手、哪幾場不夠。
+- **系列賽沙盤推演**：先把後面場次想選的英雄排進去，系統會一次檢查整個安排，並給出一種把剩下空格填滿的排法。
+- **Ban 與搶選目標**：把對手的英雄依「少了它對他們整個系列賽傷害多大」排序，並標出哪些是我方也會玩的。在 Hard Fearless 下，我方選走一隻英雄，對手後面就都不能用了；ban 只會擋一場。
+- **規則**：Hard Fearless（選過的英雄雙方都不能再用，這是 LoL 職業賽採用的規則）、Soft Fearless（只有選過的那隊不能再用），或不使用 Fearless。另外可以打開「決勝局全部解鎖」。Ban 不會延續到下一場。
+- **自己的資料**：可以在 App 裡直接編輯英雄池、匯入 CSV，也可以把整個系列賽存成 JSON 檔，之後再讀回來。
+
+## 試玩示範系列賽
+
+App 打開時會載入一組虛構的 BO5：**Skyforge** 對 **Iron Wolves**，打完兩場是 1 比 1。
+
+1. **總覽**：Skyforge 的狀態是「有風險」。上路 Ridge 剩下剛好 3 隻英雄要撐最多 3 場，其中 K'Sante 也在 Iron Wolves 的英雄池裡。對手如果先選走 K'Sante，Ridge 就不夠用了。
+2. **沙盤推演**：在第 3 場把中路 Halcyon 排成 Jayce，畫面會變紅。Jayce 也是 Ridge 僅剩的 3 隻英雄之一，這樣 Ridge 撐不完第 3、4、5 場。
+
+   ![沙盤推演提前兩場抓到問題](docs/images/planner.png)
+
+3. **Ban 與搶選目標**：Iron Wolves 最大的弱點是 Gragas，因為他們的上路和打野都要靠它。K'Sante 被標成**關鍵選角**：先選走它，同時保住 Skyforge 的上路，又打亂 Iron Wolves 的安排。
+
+   ![Ban 與搶選目標](docs/images/targets.png)
+
+## 在自己電腦上執行
+
+需要 Python 3.11 以上。
+
+```bash
+git clone https://github.com/KJLavender/fearless-forge.git
+cd fearless-forge
+python -m venv .venv
+# Windows：.venv\Scripts\activate    macOS/Linux：source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+開好之後在瀏覽器打開 http://localhost:8501。
+
+執行測試：
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+## 用自己的隊伍資料
+
+英雄池用 CSV 檔，每一列是一位選手的一隻英雄：
+
+```csv
+team,player,role,champion,tier
+Skyforge,Ridge,Top,Jayce,main
+Skyforge,Ridge,Top,K'Sante,ok
+Skyforge,Halcyon,Mid,Galio,practice
+```
+
+- `role` 填 Top、Jungle、Mid、Bot 或 Support。
+- `tier` 填 `main`（主力）、`ok`（可用）或 `practice`（練習中），可以不填，預設是 `main`。側邊欄的「Count practice picks」可以切換規劃時要不要算練習中的英雄。
+- 英雄名字寫法不用很精確：`kaisa`、`Kai'Sa`、`KaiSa` 都可以，`Wukong` 也可以。
+
+在 **Setup** 分頁上傳檔案，或直接在表格裡改。側邊欄的 **Download series** 可以把整個系列賽（包含已經打完的場次）存下來，之後再讀回來。
+
+英雄列表來自 Riot 的 Data Dragon，存在 `data/champions.json`。出新版本後可以這樣更新：
+
+```bash
+python scripts/update_champions.py
+```
+
+## 運作原理
+
+剩下的系列賽被當成一個配對問題：每個還沒選的「選手 × 場次」格子，都要配到一隻不同的、在該選手英雄池裡的英雄。如果找不到能填滿所有格子的配法，就代表這隊沒辦法全程用拿手英雄打完。這時系統會找出「英雄不夠分的最小那群選手和場次」，直接點名。完整的說明和分數怎麼算，請看 [METHODOLOGY.md](METHODOLOGY.md)（英文）。
+
+## 限制
+
+- 選手的英雄池只是一份「願意玩的英雄」清單，系統不懂對線、版本或陣容搭配。
+- 預設系列賽會打滿，因為那是你必須準備好的情況。
+- 系統不知道對手會選什麼。「有風險」一次只檢查對手的一個選角，不會窮舉所有組合。
+- 英雄池目前要手動輸入或匯入 CSV，還不能從比賽數據自動匯入。
+
+## 專案結構
+
+```
+app.py                  Streamlit 介面
+fearless/models.py      系列賽、隊伍、選手、場次的資料結構
+fearless/rules.py       某隊在某場有哪些英雄被鎖住
+fearless/feasibility.py 配對演算法、缺英雄的說明、沙盤推演檢查
+fearless/analysis.py    警告、ban 與搶選目標、關鍵選角
+fearless/data.py        Data Dragon 英雄列表、CSV 和 JSON 檔案
+data/                   英雄列表、示範英雄池和示範系列賽
+tests/                  pytest 測試，包含用 Streamlit AppTest 寫的介面測試
+```
+
+## 授權
+
+MIT，請見 [LICENSE](LICENSE)。
+
+Fearless Forge 並未獲得 Riot Games 的認可，也不代表 Riot Games 或任何正式參與製作、管理 Riot Games 產品人員的觀點或意見。Riot Games 及其所有相關產品皆為 Riot Games, Inc. 的商標或註冊商標。英雄圖片從 Riot 的 Data Dragon 載入。
