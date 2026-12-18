@@ -1,0 +1,236 @@
+{
+  "best_of": 5,
+  "teams": [
+    {
+      "name": "Skyforge",
+      "players": [
+        {
+          "name": "Ridge",
+          "role": "Top",
+          "pool": {
+            "Rumble": "main",
+            "Gnar": "main",
+            "Jayce": "main",
+            "Aatrox": "ok",
+            "KSante": "ok",
+            "Renekton": "ok"
+          }
+        },
+        {
+          "name": "Wisp",
+          "role": "Jungle",
+          "pool": {
+            "Vi": "main",
+            "XinZhao": "main",
+            "Sejuani": "main",
+            "MonkeyKing": "main",
+            "Maokai": "ok",
+            "Viego": "ok",
+            "Nocturne": "ok",
+            "Skarner": "practice"
+          }
+        },
+        {
+          "name": "Halcyon",
+          "role": "Mid",
+          "pool": {
+            "Taliyah": "main",
+            "Yone": "main",
+            "Jayce": "main",
+            "Azir": "ok",
+            "Orianna": "ok",
+            "Sylas": "ok",
+            "Ahri": "ok",
+            "Viktor": "ok",
+            "Galio": "practice"
+          }
+        },
+        {
+          "name": "Lumen",
+          "role": "Bot",
+          "pool": {
+            "Kaisa": "main",
+            "Ezreal": "main",
+            "Varus": "main",
+            "Xayah": "main",
+            "Jinx": "ok",
+            "Zeri": "ok",
+            "Aphelios": "ok",
+            "Caitlyn": "ok"
+          }
+        },
+        {
+          "name": "Tidewell",
+          "role": "Support",
+          "pool": {
+            "Rakan": "main",
+            "Nautilus": "main",
+            "Rell": "main",
+            "Leona": "ok",
+            "Alistar": "ok",
+            "Braum": "ok",
+            "Thresh": "ok",
+            "Renata": "ok",
+            "Poppy": "practice"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Iron Wolves",
+      "players": [
+        {
+          "name": "Grimtooth",
+          "role": "Top",
+          "pool": {
+            "Ornn": "main",
+            "Renekton": "main",
+            "Rumble": "main",
+            "Gnar": "ok",
+            "KSante": "main",
+            "Gragas": "ok",
+            "Sion": "ok",
+            "Jax": "ok"
+          }
+        },
+        {
+          "name": "Hollow",
+          "role": "Jungle",
+          "pool": {
+            "Sejuani": "main",
+            "LeeSin": "main",
+            "Vi": "main",
+            "XinZhao": "ok",
+            "Gragas": "main",
+            "MonkeyKing": "ok",
+            "Nidalee": "practice"
+          }
+        },
+        {
+          "name": "Sable",
+          "role": "Mid",
+          "pool": {
+            "Azir": "main",
+            "Orianna": "main",
+            "Taliyah": "ok",
+            "Yone": "ok",
+            "Ahri": "main",
+            "Syndra": "ok",
+            "Corki": "ok",
+            "Viktor": "ok",
+            "Cassiopeia": "practice"
+          }
+        },
+        {
+          "name": "Kestrel",
+          "role": "Bot",
+          "pool": {
+            "Varus": "main",
+            "Kalista": "main",
+            "Kaisa": "main",
+            "Ezreal": "ok",
+            "Ashe": "main",
+            "Jinx": "ok",
+            "Sivir": "ok",
+            "Xayah": "ok",
+            "Caitlyn": "ok",
+            "Zeri": "ok"
+          }
+        },
+        {
+          "name": "Mossback",
+          "role": "Support",
+          "pool": {
+            "Rell": "main",
+            "Leona": "main",
+            "Rakan": "main",
+            "Nautilus": "ok",
+            "Alistar": "ok",
+            "Braum": "ok",
+            "Thresh": "ok",
+            "Renata": "ok",
+            "Bard": "practice"
+          }
+        }
+      ]
+    }
+  ],
+  "games": [
+    {
+      "number": 1,
+      "picks": {
+        "Skyforge": {
+          "Ridge": "Rumble",
+          "Wisp": "Vi",
+          "Halcyon": "Taliyah",
+          "Lumen": "Kaisa",
+          "Tidewell": "Rakan"
+        },
+        "Iron Wolves": {
+          "Grimtooth": "Ornn",
+          "Hollow": "Sejuani",
+          "Sable": "Azir",
+          "Kestrel": "Varus",
+          "Mossback": "Rell"
+        }
+      },
+      "bans": {
+        "Skyforge": [
+          "Corki",
+          "Ashe",
+          "Leona",
+          "LeeSin",
+          "Kalista"
+        ],
+        "Iron Wolves": [
+          "Yone",
+          "Jayce",
+          "Xayah",
+          "Maokai",
+          "Ezreal"
+        ]
+      },
+      "winner": "Skyforge"
+    },
+    {
+      "number": 2,
+      "picks": {
+        "Skyforge": {
+          "Ridge": "Gnar",
+          "Wisp": "XinZhao",
+          "Halcyon": "Yone",
+          "Lumen": "Ezreal",
+          "Tidewell": "Nautilus"
+        },
+        "Iron Wolves": {
+          "Grimtooth": "Renekton",
+          "Hollow": "LeeSin",
+          "Sable": "Orianna",
+          "Kestrel": "Kalista",
+          "Mossback": "Leona"
+        }
+      },
+      "bans": {
+        "Skyforge": [
+          "Syndra",
+          "Gragas",
+          "Sivir",
+          "Thresh",
+          "KSante"
+        ],
+        "Iron Wolves": [
+          "Jayce",
+          "Xayah",
+          "Viego",
+          "Braum",
+          "Rakan"
+        ]
+      },
+      "winner": "Iron Wolves"
+    }
+  ],
+  "rule": {
+    "mode": "hard",
+    "final_game_reset": false
+  }
+}

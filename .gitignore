@@ -1,0 +1,20 @@
+# Planning docs stay local
+PLAN.md
+PLANS.md
+plan.md
+*-plan.md
+*_plan.md
+plans/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Local scratch work and secrets
+scratch/
+.env
+.streamlit/secrets.toml
+.idea/workspace.xml
