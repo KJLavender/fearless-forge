@@ -21,8 +21,9 @@ What a "champion use" is depends on the rule:
 
 from __future__ import annotations
 
-from collections.abc import Callable, Hashable, Iterable
+from collections.abc import Callable, Hashable, Iterable, Mapping
 from dataclasses import dataclass, field
+from typing import TypeVar
 
 from .models import Mode, Series
 from .rules import is_reset_game, locked_for
@@ -41,16 +42,20 @@ Plan = dict[Slot, str]
 # --------------------------------------------------------------------------- matching
 
 
-def max_matching(adj: dict[Hashable, Iterable[Hashable]]) -> dict[Hashable, Hashable]:
+L = TypeVar("L", bound=Hashable)
+R = TypeVar("R", bound=Hashable)
+
+
+def max_matching(adj: Mapping[L, Iterable[R]]) -> dict[L, R]:
     """Maximum bipartite matching with augmenting paths (Kuhn's algorithm).
 
     `adj` maps each left node to the right nodes it may use. Returns left -> right.
     Graphs here are tiny (at most ~50 slots), so the simple algorithm is plenty.
     """
     options = {u: sorted(vs, key=repr) for u, vs in adj.items()}
-    owner: dict[Hashable, Hashable] = {}  # right -> left
+    owner: dict[R, L] = {}  # right -> left
 
-    def augment(u: Hashable, seen: set) -> bool:
+    def augment(u: L, seen: set[R]) -> bool:
         for v in options[u]:
             if v in seen:
                 continue
@@ -66,14 +71,14 @@ def max_matching(adj: dict[Hashable, Iterable[Hashable]]) -> dict[Hashable, Hash
     return {u: v for v, u in owner.items()}
 
 
-def hall_violators(adj: dict[Hashable, Iterable[Hashable]], matching: dict) -> list[tuple[set, set]]:
+def hall_violators(adj: Mapping[L, Iterable[R]], matching: Mapping[L, R]) -> list[tuple[set[L], set[R]]]:
     """For every unmatched left node, return the set of left nodes and right nodes
     reachable by alternating paths. Each such group has more left nodes than right
     nodes (Hall's condition fails), which is exactly why some slot stays empty.
     Overlapping groups are merged.
     """
     owner = {v: u for u, v in matching.items()}
-    groups: list[tuple[set, set]] = []
+    groups: list[tuple[set[L], set[R]]] = []
     for start in adj:
         if start in matching:
             continue
@@ -90,7 +95,7 @@ def hall_violators(adj: dict[Hashable, Iterable[Hashable]], matching: dict) -> l
                     queue.append(w)
         groups.append((lefts, rights))
 
-    merged: list[tuple[set, set]] = []
+    merged: list[tuple[set[L], set[R]]] = []
     for lefts, rights in groups:
         for m in merged:
             if m[0] & lefts:
@@ -108,10 +113,10 @@ def hall_violators(adj: dict[Hashable, Iterable[Hashable]], matching: dict) -> l
 def use_key(series: Series, team: str, game: int, champion: str) -> tuple:
     """The right-hand node a pick consumes under the series rule."""
     if series.rule.mode is Mode.OFF or is_reset_game(series, game):
-        return ("game", game, champion)
+        return "game", game, champion
     if series.rule.mode is Mode.HARD:
-        return ("series", champion)
-    return ("team", team, champion)
+        return "series", champion
+    return "team", team, champion
 
 
 def validate_plan(series: Series, plan: Plan) -> tuple[list[str], list[str]]:

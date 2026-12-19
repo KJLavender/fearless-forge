@@ -6,7 +6,7 @@ Run with:  streamlit run app.py
 from __future__ import annotations
 
 import html
-from pathlib import Path
+from collections.abc import Callable, Iterable
 
 import pandas as pd
 import streamlit as st
@@ -106,7 +106,11 @@ def champ_html(champ: str, css: str = "", title: str = "") -> str:
     )
 
 
-def champ_row(champs, css_for=lambda c: "", title_for=lambda c: "") -> str:
+def champ_row(
+    champs: Iterable[str],
+    css_for: Callable[[str], str] = lambda c: "",
+    title_for: Callable[[str], str] = lambda c: "",
+) -> str:
     items = "".join(champ_html(c, css_for(c), title_for(c)) for c in champs)
     return f'<div class="champ-row">{items}</div>'
 
@@ -243,7 +247,7 @@ with tab_draft:
         st.caption("Locked champions are already removed from the pick lists." + reset_note)
         all_ids = db.sorted_ids()
         with st.form(f"game_{n}", clear_on_submit=False):
-            picks: dict[str, dict[str, str]] = {}
+            picks: dict[str, dict[str, str | None]] = {}
             bans: dict[str, list[str]] = {}
             for t in series.teams:
                 locked = locked_for(series, t.name, n)
@@ -344,11 +348,12 @@ with tab_plan:
                 table[p.name] = row
             st.table(pd.DataFrame(table).T)
 
-            def fill_suggestion(assignment=report.assignment) -> None:
-                for s, c in assignment.items():
-                    st.session_state[f"plan|{s.team}|{s.player}|{s.game}"] = c
+            def fill_suggestion(assignment: dict[Slot, str]) -> None:
+                for slot, champ in assignment.items():
+                    st.session_state[f"plan|{slot.team}|{slot.player}|{slot.game}"] = champ
 
-            st.button("Fill empty cells with this suggestion", on_click=fill_suggestion)
+            st.button("Fill empty cells with this suggestion", on_click=fill_suggestion,
+                      args=(dict(report.assignment),))
         if plan:
             st.button("Clear plan", on_click=clear_plan)
 

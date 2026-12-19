@@ -114,6 +114,6 @@ The same applies to our own risks from section 5: the advice is to pick the cham
 - Pools are lists. The model doesn't know about matchups, patches or team compositions, and it treats all pool champions as equally playable unless you turn off practice picks.
 - It plans for the longest possible series.
 - The at-risk check looks at one enemy pick at a time, not at every combination of picks.
-- Sides and pick order are not modelled. A key pick only works if you get to it first.
+- Sides and pick order are not modeled. A key pick only works if you get to it first.
 - Ban-outs look at the games already played; bans and picks of a game in progress can't be entered yet.
 - Under Soft Fearless the two teams are checked separately. The rule that both teams can't pick the same champion in the same game is enforced in the draft log and planner, but not modeled when looking ahead.

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from .feasibility import Plan, TeamFeasibility, check_team, plural
@@ -26,7 +26,7 @@ def exhaustion_warnings(
     opponent: str = "the opponent",
     *,
     as_opponent: bool = False,
-    bans: list[BanOut] = (),
+    bans: Sequence[BanOut] = (),
 ) -> list[Alert]:
     """Turn a feasibility report into plain-language warnings, most severe first.
 

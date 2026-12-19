@@ -17,7 +17,7 @@ venv/
 scratch/
 .env
 .streamlit/secrets.toml
-.idea/workspace.xml
+.idea/
 
 # Submission drafts and the demo video (uploaded separately)
 submission/

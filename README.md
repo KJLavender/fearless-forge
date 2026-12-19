@@ -58,6 +58,8 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
+The code is also checked with PyCharm's code inspections, run from the command line with PyCharm's `inspect.bat`. They caught an unused import, a mutable default argument and loose type hints in the matching code, which are fixed.
+
 ## Using your own teams
 
 Champion pools are a CSV file with one row per player and champion:

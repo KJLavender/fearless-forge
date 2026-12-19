@@ -58,6 +58,8 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
+程式碼也用 PyCharm 的程式碼檢查掃過（用 PyCharm 附的 `inspect.bat` 從命令列執行）。它找到一個沒用到的 import、一個可變的預設參數，以及配對演算法裡不夠精確的型別標註，這些都已經修好。
+
 ## 用自己的隊伍資料
 
 英雄池用 CSV 檔，每一列是一位選手的一隻英雄：
