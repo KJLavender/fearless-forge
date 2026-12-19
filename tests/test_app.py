@@ -154,3 +154,52 @@ def test_scouting_tab_shows_tendencies_and_merges_pools():
     at.run()
     assert not at.exception
     assert any("already had every champion" in s.value or "Added to the pools" in s.value for s in at.success)
+
+
+def click(at, label):
+    at.button[[b.label for b in at.button].index(label)].click()
+    at.run()
+    assert not at.exception, at.exception
+
+
+def test_live_draft_ban_out_and_save():
+    at = run_app()
+    text = all_text(at)
+    assert "Ban Gragas, Nidalee, Wukong (3 bans) and Hollow has nothing from their pool left in this game." in text
+    at.selectbox(key="live_champ_0").set_value("Gragas")
+    at.run()
+    click(at, "Lock in")
+    assert at.session_state["live"]["steps"] == ["Gragas"]
+    assert "Ban Nidalee, Wukong (2 bans) and Hollow has nothing" in all_text(at)
+    click(at, "Undo last step")
+    assert at.session_state["live"]["steps"] == []
+
+
+def test_live_draft_pick_assigns_player_and_saves_game():
+    at = run_app()
+    bans = ["Gragas", "Viktor", "Nidalee", "Caitlyn", "Corki", "Poppy"]
+    at.session_state["live"] = {"game": 3, "blue": "Skyforge", "red": "Iron Wolves",
+                                "steps": list(bans), "players": [None] * 6}
+    at.run()
+    at.selectbox(key="live_champ_6").set_value("MonkeyKing")
+    at.run()
+    assert at.selectbox(key="live_player_6_MonkeyKing").value == "Wisp"  # guessed from the pools
+    click(at, "Lock in")
+    text = all_text(at)
+    assert "Hollow has nothing from their pool left in this game." in text
+    # Finish the draft and save it.
+    rest = ["Sion", "Kindred", "KSante", "Sylas", "Ahri", "Lucian", "Zed", "Akali", "Zyra",
+            "Ashe", "Jinx", "Alistar", "Braum"]
+    owners = {"Sion": "Grimtooth", "Kindred": "Hollow", "KSante": "Ridge", "Sylas": "Halcyon", "Ahri": "Sable",
+              "Ashe": "Kestrel", "Jinx": "Lumen", "Alistar": "Tidewell", "Braum": "Mossback"}
+    live = at.session_state["live"]
+    live["steps"] += rest
+    live["players"] += [owners.get(c) for c in rest]
+    at.run()
+    assert "Draft complete" in all_text(at)
+    at.radio(key="live_winner_3").set_value("Skyforge")
+    at.run()
+    click(at, "Save to the draft log")
+    series = at.session_state["series"]
+    assert len(series.games) == 3 and series.games[-1].picks["Iron Wolves"]["Hollow"] == "Kindred"
+    assert series.games[-1].bans["Skyforge"] == ["Gragas", "Nidalee", "Corki", "Zed", "Zyra"]

@@ -21,7 +21,9 @@ from fearless.data import (
     series_to_json,
     write_pools_csv,
 )
+from fearless.draft import BAN, DRAFT_ORDER, DraftState
 from fearless.feasibility import Slot, check_team, plural, validate_plan
+from fearless.live import live_advice
 from fearless.history import evidence, insights, merge_pools, pools_from_history, read_history_csv, tendencies
 from fearless.models import ROLES, TIERS, FearlessRule, Game, Mode, Series
 from fearless.rules import FIRST_PHASE_BANS, is_reset_game, locked_for, validate_game
@@ -182,8 +184,9 @@ if remaining:
 else:
     st.markdown(f"**Best of {series.best_of}** · {score} · **series finished**")
 
-tab_status, tab_draft, tab_plan, tab_scout, tab_history, tab_setup = st.tabs(
-    ["📊 Overview", "📝 Draft log", "🧪 Series planner", "🎯 Ban & deny targets", "🔎 Scouting", "⚙️ Setup"]
+tab_status, tab_live, tab_draft, tab_plan, tab_scout, tab_history, tab_setup = st.tabs(
+    ["📊 Overview", "🎮 Live draft", "📝 Draft log", "🧪 Series planner", "🎯 Ban & deny targets", "🔎 Scouting",
+     "⚙️ Setup"]
 )
 
 
@@ -230,6 +233,125 @@ with tab_status:
         '<p class="legend">Gold border = main pick · dashed = practice · grey = locked by Fearless</p>',
         unsafe_allow_html=True,
     )
+
+
+# --------------------------------------------------------------------------- live draft
+
+LIVE_ICON = {"danger": "🛑", "do": "✅", "warn": "⚠️", "info": "💡"}
+
+
+def live_state(game_number: int, blue: str, red: str) -> dict:
+    """The draft in progress, kept in session state. Starts over if the game or sides change."""
+    live = st.session_state.get("live")
+    if not live or (live["game"], live["blue"], live["red"]) != (game_number, blue, red):
+        live = {"game": game_number, "blue": blue, "red": red, "steps": [], "players": []}
+        st.session_state.live = live
+    return live
+
+
+def guess_player(team, champ: str, taken: set[str]) -> int:
+    """Index of the open player most likely to play `champ`, for the default choice."""
+    open_players = [p for p in team.players if p.name not in taken]
+    for i, p in enumerate(open_players):
+        if champ in p.pool:
+            return i
+    return 0
+
+
+with tab_live:
+    st.subheader("Live draft")
+    st.write(
+        "Enter the bans and picks of the game in progress, in tournament order. The advice below updates "
+        "after every step: which ban-outs are still in reach, whether the key pick is still open, and what "
+        "an enemy pick just did to your series."
+    )
+    if not remaining:
+        st.info("The series is over.")
+    else:
+        n = remaining[0]
+        side = st.radio("Your side in this game", ["Blue", "Red"], horizontal=True, key="live_side")
+        blue, red = (us, them) if side == "Blue" else (them, us)
+        live = live_state(n, blue, red)
+        draft = DraftState(series, n, blue, red, list(live["steps"]))
+        step = draft.next_step()
+        pick_players: dict[str, dict[str, str]] = {blue: {}, red: {}}
+        for i, (champ, who) in enumerate(zip(live["steps"], live["players"])):
+            if who:
+                pick_players[draft.team_on(DRAFT_ORDER[i][0])][who] = champ
+
+        st.markdown(f"**Game {n}** · {draft.phase} · step {min(len(live['steps']) + 1, 20)} of 20"
+                    + (f" · next: **{step[2]} {step[1]}**" if step else ""))
+        cols = st.columns(2)
+        for col, team_name, label in ((cols[0], blue, "Blue"), (cols[1], red, "Red")):
+            with col:
+                st.markdown(f"**{label}: {html.escape(team_name)}**" + (" (you)" if team_name == us else ""))
+                st.markdown("Bans" + champ_row(draft.bans(team_name), lambda c: "locked"), unsafe_allow_html=True)
+                picked = [(c, f"{NAME(c)} · {p}") for p, c in pick_players[team_name].items()]
+                st.markdown("Picks" + champ_row_counts(picked), unsafe_allow_html=True)
+
+        if step:
+            _, action, team_name = step
+            team = series.team(team_name)
+            locked = locked_for(series, team_name, n) if action != BAN else set()
+            gone = set(live["steps"])
+            pool_first = sorted({c for p in team.players for c in p.champions()}, key=NAME)
+            options = [c for c in pool_first + db.sorted_ids() if c not in gone and c not in locked]
+            options = list(dict.fromkeys(options))
+            c1, c2, c3 = st.columns([3, 2, 2])
+            champ = c1.selectbox(f"{team_name} {action}", options, index=None, format_func=NAME,
+                                 key=f"live_champ_{len(live['steps'])}", placeholder="choose a champion")
+            player = None
+            if action != BAN:
+                open_players = [p for p in team.players if p.name not in pick_players[team_name]]
+                default = guess_player(team, champ, set(pick_players[team_name])) if champ else 0
+                player = c2.selectbox("for player", [p.name for p in open_players], index=default,
+                                      key=f"live_player_{len(live['steps'])}_{champ}")
+            if c3.button("Lock in", type="primary", disabled=champ is None):
+                problems = draft.check(champ)
+                if problems:
+                    for msg in problems:
+                        st.error(msg)
+                else:
+                    live["steps"].append(champ)
+                    live["players"].append(player)
+                    st.rerun()
+            b1, b2 = st.columns(2)
+            if action == BAN and b1.button("Skip this ban"):
+                live["steps"].append("")
+                live["players"].append(None)
+                st.rerun()
+        if live["steps"] and st.button("Undo last step"):
+            live["steps"].pop()
+            live["players"].pop()
+            st.rerun()
+
+        their_history = tendencies(st.session_state.history, them)
+        advice = live_advice(
+            series, us, n,
+            bans=set(draft.bans(blue)) | set(draft.bans(red)),
+            picks=pick_players,
+            next_action=(step[2], step[1]) if step else None,
+            bans_left={t: draft.remaining_bans(t) for t in (blue, red)},
+            include_practice=include_practice,
+            history=their_history if their_history.games else None,
+            namer=NAME,
+        )
+        st.markdown("**Advice for " + html.escape(us) + "**")
+        if not advice:
+            st.caption("Nothing urgent.")
+        for a in advice:
+            st.markdown(f"{LIVE_ICON[a.level]} {a.text}")
+
+        if draft.is_complete:
+            st.success("Draft complete. Pick the winner to save it as game " + str(n) + ".")
+            winner = st.radio("Winner", [blue, red], horizontal=True, index=None, key=f"live_winner_{n}")
+            if st.button("Save to the draft log", type="primary", disabled=winner is None):
+                try:
+                    series.games.append(draft.to_game(pick_players, winner))
+                    del st.session_state["live"]
+                    st.rerun()
+                except ValueError as exc:
+                    st.error(str(exc))
 
 
 # --------------------------------------------------------------------------- draft log
