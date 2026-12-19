@@ -75,37 +75,45 @@ We first tried a stricter test: assume the opponent takes *every* shared champio
 For each player we also show a simple number: usable champions minus games left. It's easy to read at a glance ("Ridge: spare 0"). It can't catch flex-pick conflicts on its own, which is why the matching check runs on top of it.
 
 - spare below 0: the player can't finish (danger)
-- spare 0: every remaining champion must be played, and bans can force an off-pool pick (warning)
+- spare 0: every remaining champion must be played (warning)
 - spare 1: one spare (watch)
 
-## 7. Ban and deny targets (bottleneck champions)
+## 7. Ban-outs for the next game
+
+A ban only lasts one game, so in the matching it hardly matters: the player just plays that champion in a later game instead. Removing a champion for one game only breaks the series plan when it leaves a (player, game) slot with nothing at all. That is the thing a ban can actually do: cover every champion a player has left for that game, so they have to play something off their pool.
+
+`analysis.ban_outs` lists every player whose usable champions for the next game (pool minus Fearless locks) number 5 or fewer, the most bans one team has in a game. The tournament draft has two ban phases: 3 bans each, then 3 picks each, then 2 more bans each. A ban-out that needs 4 or 5 bans relies on second-phase bans, and by then the opponent can already have picked that player. So only ban-outs that fit in the first 3 bans are shown as warnings; the others are listed as dodgeable. Each ban-out also shows which of the banned champions the banning team could have played itself, since a ban takes those away from both teams for that game.
+
+## 8. Deny targets for the rest of the series (bottleneck champions)
 
 To rank the opponent's champions, we remove each champion they can still use, one at a time, and re-run their whole feasibility check. The score combines:
 
 - **New holes** (weight 10 each): slots they can no longer fill with any pool champion.
-- **Pressure change**: how much tighter their players get. Each player adds a pressure value based on their spare count: 0 for 3 or more, 1 for 2, 2 for 1, 4 for 0, and 8 + 4 per missing champion below 0. The pressure grows fast near zero because a player with no spare is where bans start to bite.
+- **Pressure change**: how much tighter their players get. Each player adds a pressure value based on their spare count: 0 for 3 or more, 1 for 2, 2 for 1, 4 for 0, and 8 + 4 per missing champion below 0. The pressure grows fast near zero because that is where losing one more champion starts to hurt.
 - **Flex bonus** (0.25 per extra player who uses it): a small tie-breaker for champions that several of their players rely on.
 
 The explanation shown to the coach is built from the same numbers ("flex pick for Grimtooth and Hollow; Hollow would be 1 champion short").
 
-How to take the champion away depends on the rule:
+This list assumes the champion is gone for the rest of the series. Only one action does that: under **Hard Fearless**, **picking it yourself**. A ban only removes it for one game (see section 7). So we mark targets that are also in your own pools ("you can play it"). Under Soft Fearless or without Fearless nothing you do takes a champion away for good, and the list only shows what the opponent relies on most.
 
-- A **ban** only removes it for one game.
-- Under **Hard Fearless**, **picking it yourself** removes it for the rest of the series. So we mark targets that are also in your own pools ("you can play it").
+The same applies to our own risks from section 5: the advice is to pick the champion before the opponent does, not to ban it, because a ban only delays the problem by one game.
 
 **Key picks** are the champions that show up in both lists: they are a risk for you (section 5) and a bottleneck for the opponent. Picking one early protects your plan and hurts theirs with a single pick.
 
-## 8. How we test it
+## 9. How we test it
 
 - The matching is checked against brute force on 200 random small graphs. On every graph we also check the Hall-violator property: each reported group reaches only the champions listed, and the group sizes add up to the number of unfilled slots.
-- Rule tests cover Hard, Soft, no Fearless, the final-game reset, bans not carrying over, and draft validation.
+- Rule tests cover Hard, Soft, no Fearless, the final-game reset, bans not carrying over, and draft validation (including the 5-ban limit and the same champion banned by both teams).
+- Ban-out tests cover Fearless locks, the practice toggle, the final-game reset, the first-phase cut-off and the finished series.
 - Feasibility tests cover flex conflicts, opponent picks locking our champions under Hard Fearless only, planned picks, practice-tier filtering and finished series.
 - The demo series has its own test, so the story shown in the video stays true when the code changes.
 - UI tests drive the real Streamlit app with Streamlit's `AppTest`: entering a game, catching an invalid draft, the planner flagging game 5, switching rules, and loading a series with different team names.
 
-## 9. What the model leaves out
+## 10. What the model leaves out
 
 - Pools are lists. The model doesn't know about matchups, patches or team compositions, and it treats all pool champions as equally playable unless you turn off practice picks.
 - It plans for the longest possible series.
 - The at-risk check looks at one enemy pick at a time, not at every combination of picks.
+- Sides and pick order are not modelled. A key pick only works if you get to it first.
+- Ban-outs look at the games already played; bans and picks of a game in progress can't be entered yet.
 - Under Soft Fearless the two teams are checked separately. The rule that both teams can't pick the same champion in the same game is enforced in the draft log and planner, but not modeled when looking ahead.

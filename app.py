@@ -11,7 +11,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from fearless.analysis import exhaustion_warnings, how_to_deny, key_picks, pressure_targets
+from fearless.analysis import ban_outs, exhaustion_warnings, how_to_deny, key_picks, pressure_targets
 from fearless.data import (
     DATA_DIR,
     PoolImportError,
@@ -21,9 +21,9 @@ from fearless.data import (
     series_to_json,
     write_pools_csv,
 )
-from fearless.feasibility import Slot, check_team, validate_plan
+from fearless.feasibility import Slot, check_team, plural, validate_plan
 from fearless.models import ROLES, TIERS, FearlessRule, Game, Mode, Series
-from fearless.rules import is_reset_game, locked_for, validate_game
+from fearless.rules import FIRST_PHASE_BANS, is_reset_game, locked_for, validate_game
 
 st.set_page_config(page_title="Fearless Forge", page_icon="⚒️", layout="wide")
 
@@ -189,7 +189,8 @@ with tab_status:
             if remaining:
                 status_box(report, "Status")
                 for w in exhaustion_warnings(report, NAME, series.opponent(team.name).name,
-                                             as_opponent=team.name != us):
+                                             as_opponent=team.name != us,
+                                             bans=ban_outs(series, team.name, include_practice=include_practice)):
                     icon = {"danger": "🛑", "warning": "⚠️", "watch": "👀"}[w.level]
                     st.markdown(f"{icon} {w.message}")
             next_game = remaining[0] if remaining else series.best_of
@@ -355,36 +356,72 @@ with tab_plan:
 # --------------------------------------------------------------------------- scouting
 
 with tab_scout:
-    st.subheader(f"Pressure targets against {them}")
-    st.write(
-        f"For every champion {them} can still use, Fearless Forge removes it and re-checks their whole series. "
-        "Champions whose loss leaves a slot they can't fill, or squeezes a thin pool, rank first."
-    )
-    st.caption(how_to_deny(series))
     plan = current_plan()
-    for champ in key_picks(series, us, plan, include_practice=include_practice):
-        st.success(
-            f"**Key pick: {NAME(champ)}.** It is one of your thin spots and one of theirs. "
-            f"Picking it early protects your plan and breaks theirs."
-        )
-    targets = pressure_targets(series, them, plan, include_practice=include_practice, top_k=10, namer=NAME)
-    if not targets:
+    if not remaining:
         st.info("Nothing to analyse: the series is over.")
-    for t in targets:
-        with st.container(border=True):
-            c1, c2 = st.columns([1, 6])
-            c1.markdown(champ_row([t.champion]), unsafe_allow_html=True)
-            badge = " · ✅ **you can play it** - pick it to deny it" if (
-                t.we_can_play and series.rule.mode is Mode.HARD) else ""
-            c2.markdown(f"**{NAME(t.champion)}** · pressure score {t.score:g}{badge}  \n{t.explanation}")
+    else:
+        next_game = remaining[0]
+        st.subheader(f"Bans for game {next_game}")
+        st.write(
+            "A ban lasts one game, so it can't take a champion away for the series. It can cover every "
+            "champion a thin pool has left, and then that player has to play something off their pool."
+        )
+        theirs_out = ban_outs(series, them, include_practice=include_practice)
+        sure = [b for b in theirs_out if b.first_phase]
+        dodgeable = [b for b in theirs_out if not b.first_phase]
+        for b in sure:
+            with st.container(border=True):
+                st.markdown(
+                    f"**Ban out {html.escape(b.player)}** ({b.role}) · {plural(len(b.bans), 'ban')} · "
+                    f"{html.escape(b.player)} has nothing from their pool left for game {b.game}."
+                    + champ_row(b.bans),
+                    unsafe_allow_html=True,
+                )
+                if b.shared:
+                    st.caption("Your team loses these for this game too: " + ", ".join(NAME(c) for c in b.shared))
+        if not sure:
+            st.success(f"No {them} player can be banned out with the first {FIRST_PHASE_BANS} bans.")
+        if dodgeable:
+            st.caption(
+                f"These need 4-5 bans. Bans 4 and 5 come after the first {FIRST_PHASE_BANS} picks each, so "
+                f"{them} can dodge them by picking that player early: "
+                + "; ".join(f"{b.player} ({', '.join(NAME(c) for c in b.bans)})" for b in dodgeable)
+            )
 
-    st.subheader(f"Your weak spots ({us})")
-    ours = check_team(series, us, plan, include_practice=include_practice)
-    if ours.breakers:
+        st.subheader(f"Deny targets against {them} (rest of the series)")
+        st.write(
+            f"For every champion {them} can still use, Fearless Forge removes it for the rest of the series "
+            "and re-checks their whole plan. Champions whose loss leaves a slot they can't fill, or squeezes a "
+            "thin pool, rank first."
+        )
+        st.caption(how_to_deny(series))
+        for champ in key_picks(series, us, plan, include_practice=include_practice):
+            st.success(
+                f"**Key pick: {NAME(champ)}.** It is one of your thin spots and one of theirs. "
+                f"Picking it early protects your plan and breaks theirs."
+            )
+        targets = pressure_targets(series, them, plan, include_practice=include_practice, top_k=10, namer=NAME)
+        for t in targets:
+            with st.container(border=True):
+                c1, c2 = st.columns([1, 6])
+                c1.markdown(champ_row([t.champion]), unsafe_allow_html=True)
+                badge = " · ✅ **you can play it** - pick it to deny it" if (
+                    t.we_can_play and series.rule.mode is Mode.HARD) else ""
+                c2.markdown(f"**{NAME(t.champion)}** · pressure score {t.score:g}{badge}  \n{t.explanation}")
+
+        st.subheader(f"Your weak spots ({us})")
+        ours = check_team(series, us, plan, include_practice=include_practice)
+        our_out = [b for b in ban_outs(series, us, include_practice=include_practice) if b.first_phase]
         for champ, sfs in ours.breakers.items():
             st.markdown(f"⚠️ **{NAME(champ)}**: if {them} takes it, " + " ".join(sf.explain(NAME) for sf in sfs))
-    elif remaining:
-        st.success(f"No single {them} pick breaks your plan.")
+        for b in our_out:
+            st.markdown(
+                f"⚠️ **{html.escape(b.player)}** can be banned out in game {b.game} with "
+                f"{plural(len(b.bans), 'ban')}: " + ", ".join(NAME(c) for c in b.bans)
+                + ". Have an off-pool option ready."
+            )
+        if not ours.breakers and not our_out:
+            st.success(f"No single {them} pick breaks your plan, and none of your players can be banned out.")
 
 
 # --------------------------------------------------------------------------- setup

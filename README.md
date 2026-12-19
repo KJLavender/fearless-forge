@@ -4,7 +4,7 @@
 
 Fearless Forge helps League of Legends coaches plan a whole Fearless Draft series instead of one game at a time.
 
-In Fearless Draft, a champion picked in one game of a best-of-3 or best-of-5 can't be picked again later in that series. Every pick uses up a champion you might need in game 4 or 5. Fearless Forge keeps track of what each player still has. It warns you before someone runs out, and it points at the opponent champions worth banning or taking first.
+In Fearless Draft, a champion picked in one game of a best-of-3 or best-of-5 can't be picked again later in that series. Every pick uses up a champion you might need in game 4 or 5. Fearless Forge keeps track of what each player still has. It warns you before someone runs out, and it points at the opponent players you can ban out and the champions worth taking first.
 
 ![Overview of the demo series](docs/images/overview.png)
 
@@ -15,9 +15,11 @@ Most teams track Fearless picks in a spreadsheet. A sheet can show which champio
 ## What it does
 
 - **Draft log**: enter each game's picks, bans and winner. Locked champions drop out of the pick lists and turn grey everywhere.
-- **Overview**: for both teams, checks whether every player can finish the series on champions from their own pool. You get one of three answers: *OK*, *at risk* (one enemy pick would break it) or *can't finish*, with the exact players and games that come up short.
+- **Overview**: for both teams, checks whether every player can finish the series on champions from their own pool. You get one of three answers: *OK*, *at risk* (one enemy pick would break it) or *can't finish*, with the exact players and games that come up short. It also warns when a player has so few champions left that the other team can ban all of them.
 - **Series planner**: pencil in picks for the games still to come. The whole plan is checked at once, and it shows one way to fill the empty slots.
-- **Ban & deny targets**: ranks the opponent's champions by how much losing them would hurt their series. It also marks the ones you can play yourself. Under Hard Fearless, picking a champion takes it away from them for the rest of the series, while a ban only lasts one game.
+- **Ban & deny targets**, in two parts, because bans and picks do different things:
+  - *Bans for the next game*: a ban only lasts one game, so it can't take a champion away for the series. What it can do is cover every champion a thin pool has left. The app lists opponent players whose remaining champions fit in your first three bans. Those come before any pick, so the opponent can't dodge them by picking that player early.
+  - *Deny targets for the rest of the series*: ranks the opponent's champions by how much losing them for good would hurt their series, and marks the ones you can play yourself. Under Hard Fearless, picking a champion yourself is how you take it away for good.
 - **Rules**: Hard Fearless (a pick locks the champion for both teams; this is the rule LoL Esports uses), Soft Fearless (locks it only for the team that picked it), or no Fearless. There is an optional "unlock everything for the final game" switch. Bans never carry over.
 - **Your own data**: edit pools in the app, import a CSV, and save or load the whole series as a JSON file.
 
@@ -25,12 +27,12 @@ Most teams track Fearless picks in a spreadsheet. A sheet can show which champio
 
 The app opens with a made-up best-of-5 between **Skyforge** and **Iron Wolves**, tied 1-1 after two games.
 
-1. **Overview**: Skyforge is *at risk*. Their top laner Ridge has exactly three champions left for up to three games, and one of them, K'Sante, is also in Iron Wolves' pool. If Iron Wolves pick K'Sante first, Ridge runs out.
+1. **Overview**: Skyforge is *at risk*. Their top laner Ridge has exactly three champions left for up to three games, and one of them, K'Sante, is also in Iron Wolves' pool. If Iron Wolves pick K'Sante first, Ridge runs out. Iron Wolves could also ban all three of Ridge's champions in game 3.
 2. **Series planner**: put Jayce on the mid laner Halcyon in game 3. The app turns red: Jayce was also one of Ridge's three champions, so Ridge can't cover games 3, 4 and 5.
 
    ![Planner catching a problem two games ahead](docs/images/planner.png)
 
-3. **Ban & deny targets**: Gragas is Iron Wolves' biggest weak spot, because both their top laner and jungler need it. K'Sante shows up as a **key pick**: taking it protects Skyforge's top lane and breaks Iron Wolves' plan at the same time.
+3. **Ban & deny targets**: Iron Wolves' jungler Hollow has only Gragas, Wukong and Nidalee left, so three bans in game 3 leave Hollow with nothing from their pool. For the rest of the series, Gragas is their biggest weak spot, because both their top laner and jungler need it. K'Sante shows up as a **key pick**: taking it protects Skyforge's top lane and breaks Iron Wolves' plan at the same time.
 
    ![Ban and deny targets](docs/images/targets.png)
 
@@ -88,6 +90,8 @@ The rest of a series is treated as a matching problem. Each (player, game) slot 
 - A player's pool is just a list of champions they're willing to play. The app doesn't know about matchups, patches or team compositions.
 - It assumes the series could go the full distance, since that's the case you have to be ready for.
 - It doesn't know what the opponent will pick. "At risk" checks one enemy pick at a time; it doesn't search every combination.
+- It doesn't model sides or pick order. A key pick only helps if you get to pick it before the opponent does.
+- Ban suggestions look at the games already played. You can't yet enter the bans of a game that is still in progress.
 - Pools are entered by hand or by CSV. There is no import from match data yet.
 
 ## Project layout

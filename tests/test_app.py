@@ -33,6 +33,22 @@ def test_app_loads_demo_series():
     assert "Gragas" in text
     assert "Chance for you: if you pick Wukong" in text
     assert "Key pick: K'Sante" in text
+    # Ban-outs: Hollow can be banned out with 3 bans; Ridge is the same risk for us.
+    assert "Ban out Hollow" in text
+    assert "Chance for you in game 3: ban Gragas, Wukong, Nidalee (3 bans)" in text
+    assert "Ridge has only 3 usable champions for game 3" in text
+    assert "Ridge** can be banned out in game 3 with 3 bans" in text
+    assert "banning K'Sante early" not in text and "or banning" not in text
+
+
+def test_double_ban_is_rejected():
+    at = run_app()
+    at.multiselect(key="ban|3|Skyforge").set_value(["Ornn"])
+    at.multiselect(key="ban|3|Iron Wolves").set_value(["Ornn"])
+    at.button[[b.label for b in at.button].index("Save game")].click()
+    at.run()
+    assert not at.exception
+    assert any("Ornn was banned by both teams" in e.value for e in at.error)
 
 
 def test_planner_flags_game_five_problem():
@@ -97,7 +113,7 @@ def test_soft_rule_switch():
     assert not at.exception
     assert "Soft Fearless" in all_text(at)
     assert at.session_state["series"].rule.mode is Mode.SOFT
-    assert "only bans work" in " ".join(c.value for c in at.caption)
+    assert "picks don't lock anything for them" in " ".join(c.value for c in at.caption)
 
 
 def test_loading_series_with_other_team_names():

@@ -4,6 +4,11 @@ from __future__ import annotations
 
 from .models import Game, Mode, Series
 
+# LoL tournament draft: each team bans 3, both teams pick 3, each team bans 2 more,
+# then the last 2 picks each.
+MAX_BANS = 5
+FIRST_PHASE_BANS = 3
+
 
 def is_reset_game(series: Series, game_number: int) -> bool:
     return series.rule.final_game_reset and game_number == series.best_of
@@ -44,10 +49,18 @@ def validate_game(series: Series, game: Game, known_champions: set[str] | None =
     seen: dict[str, str] = {}
     banned = game.all_bans()
 
+    banned_by: dict[str, str] = {}
     for team_name, team_bans in game.bans.items():
-        dupes = {c for c in team_bans if c and team_bans.count(c) > 1}
+        real = [c for c in team_bans if c]
+        if len(real) > MAX_BANS:
+            problems.append(f"{team_name} has {len(real)} bans in game {game.number}; the limit is {MAX_BANS}.")
+        dupes = {c for c in real if real.count(c) > 1}
         for c in sorted(dupes):
             problems.append(f"{team_name} banned {c} more than once in game {game.number}.")
+        for c in sorted(set(real)):
+            if c in banned_by and banned_by[c] != team_name:
+                problems.append(f"{c} was banned by both teams in game {game.number}; it can only be banned once.")
+            banned_by.setdefault(c, team_name)
 
     for team_name, picks in game.picks.items():
         team = series.team(team_name)

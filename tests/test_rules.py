@@ -94,3 +94,12 @@ def test_series_validation(two_teams):
         make_series(two_teams, best_of=4)
     with pytest.raises(ValueError):
         make_series([two_teams[0], two_teams[0]])
+
+
+def test_validate_ban_limits(two_teams):
+    s = make_series(two_teams)
+    both = game(1, {}, {}, blue_bans=["Gnar"], red_bans=["Gnar"])
+    assert any("Gnar was banned by both teams" in p for p in validate_game(s, both))
+    too_many = game(1, {}, {}, blue_bans=["A", "B", "C", "D", "E", "F"])
+    assert any("6 bans" in p and "limit is 5" in p for p in validate_game(s, too_many))
+    assert validate_game(s, game(1, {}, {}, blue_bans=["A", "B"], red_bans=["C", "D"])) == []
