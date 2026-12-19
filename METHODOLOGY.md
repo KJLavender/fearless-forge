@@ -100,16 +100,26 @@ The same applies to our own risks from section 5: the advice is to pick the cham
 
 **Key picks** are the champions that show up in both lists: they are a risk for you (section 5) and a bottleneck for the opponent. Picking one early protects your plan and hurts theirs with a single pick.
 
-## 9. How we test it
+## 9. Scouting from past drafts
+
+`fearless/history.py` reads a draft history (one row per team per game, bans in draft order) and counts what a team repeats. Two choices make the numbers honest under Fearless:
+
+- **Picks are counted per series, not per game.** A team can play a champion at most once per series, so "Sejuani in 3 of 12 games" undersells a habit that is really "Sejuani in 3 of 3 series, always in game 1". Each habit also lists the game numbers it was picked in.
+- **Late-series fallbacks.** For every role we compare the champions picked in games 1-2 with those picked in games 3 and later. Champions that only ever appear from game 3 on show where the pool runs thin, and a champion that shows up late in two roles is flagged as a late-series flex pick.
+
+First-phase bans are the first three bans of each game. Insights are only shown when they repeat often enough (60% or more, and at least twice), and every line states its sample. History champions can be merged into a team's pools: 3 or more games makes a champion `main`, 2 makes it `ok`, 1 makes it `practice`, and existing tiers are never lowered.
+
+## 10. How we test it
 
 - The matching is checked against brute force on 200 random small graphs. On every graph we also check the Hall-violator property: each reported group reaches only the champions listed, and the group sizes add up to the number of unfilled slots.
 - Rule tests cover Hard, Soft, no Fearless, the final-game reset, bans not carrying over, and draft validation (including the 5-ban limit and the same champion banned by both teams).
+- History tests cover CSV errors (collected, not first-only), per-series counting, late-only champions, the flex insight, pool tiers and merging, and the demo history.
 - Ban-out tests cover Fearless locks, the practice toggle, the final-game reset, the first-phase cut-off and the finished series.
 - Feasibility tests cover flex conflicts, opponent picks locking our champions under Hard Fearless only, planned picks, practice-tier filtering and finished series.
 - The demo series has its own test, so the story shown in the video stays true when the code changes.
 - UI tests drive the real Streamlit app with Streamlit's `AppTest`: entering a game, catching an invalid draft, the planner flagging game 5, switching rules, and loading a series with different team names.
 
-## 10. What the model leaves out
+## 11. What the model leaves out
 
 - Pools are lists. The model doesn't know about matchups, patches or team compositions, and it treats all pool champions as equally playable unless you turn off practice picks.
 - It plans for the longest possible series.

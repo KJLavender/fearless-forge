@@ -3,6 +3,7 @@ import pytest
 from conftest import make_team
 from fearless.data import PoolImportError, load_champions
 from fearless.history import (
+    evidence,
     insights,
     merge_pools,
     pools_from_history,
@@ -111,3 +112,13 @@ def test_demo_history_tells_the_same_story_as_the_demo_series(db):
     assert "Iron Wolves bans Jayce in the first ban phase in 11 of 12 games (92%)." in lines
     assert t.late_only["Jungle"] == ["Gragas", "MonkeyKing", "Nidalee"]
     assert any("Gragas is their late-series flex pick" in l for l in lines)
+
+
+def test_evidence_line(db):
+    h = read_history_csv((DATA_DIR / "sample_history.csv").read_text(encoding="utf-8"), db)
+    t = tendencies(h, "Iron Wolves")
+    assert evidence(t, "Sejuani") == "their jungle picked it in 3 of 3 series (in game 1 every time)"
+    assert evidence(t, "Gragas") == ("their top picked it in 1 of 3 series (in game 4); "
+                                     "their jungle picked it in 2 of 3 series (in games 3, 4)")
+    assert evidence(t, "Jayce") == "they ban it first phase in 11 of 12 games"
+    assert evidence(t, "Teemo") is None

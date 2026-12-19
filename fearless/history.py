@@ -196,6 +196,8 @@ def tendencies(history: Iterable[HistoryGame], team: str) -> Tendencies:
 
 
 def _when(games: list[int]) -> str:
+    if len(games) == 1:
+        return f"in game {games[0]}"
     if len(set(games)) == 1:
         return f"in game {games[0]} every time"
     return "in games " + ", ".join(str(n) for n in sorted(games))
@@ -231,6 +233,20 @@ def insights(t: Tendencies, namer: Callable[[str], str] = str, *, min_share: flo
             out.append(f"{namer(champ)} is their late-series flex pick: played {' and '.join(roles)}, "
                        "only in games 3 and later.")
     return out
+
+
+def evidence(t: Tendencies, champion: str) -> str | None:
+    """One line on what the history says about a champion for this team, or None."""
+    parts = []
+    for role, tallies in t.series_picks_by_role.items():
+        for tally in tallies:
+            if tally.champion == champion:
+                games = t.pick_games[(role, champion)]
+                parts.append(f"their {role.lower()} picked it in {tally.count} of {tally.of} series ({_when(games)})")
+    for tally in t.first_phase_bans:
+        if tally.champion == champion and tally.count >= 2:
+            parts.append(f"they ban it first phase in {tally.count} of {tally.of} games")
+    return "; ".join(parts) if parts else None
 
 
 def pools_from_history(history: Iterable[HistoryGame], team: str) -> dict[str, dict[str, str]]:

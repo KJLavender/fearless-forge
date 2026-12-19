@@ -22,6 +22,7 @@ Fearless Draft（無畏選角）的規則是：BO3 或 BO5 裡，前面場次選
 - **Ban 與搶選目標**：ban 和選角的效果不一樣，所以分成兩部分：
   - *下一場的 ban*：ban 只擋一場，沒辦法讓對手整個系列賽都不能用某隻英雄。它能做到的，是把某位選手剩下的英雄全部 ban 掉。系統會列出對手哪些選手剩下的英雄，用我方前三個 ban 就能全部擋掉。前三個 ban 在所有選角之前，對手沒辦法靠先選那位選手來躲開。
   - *整個系列賽的搶選目標*：把對手的英雄依「整個系列賽少了它傷害多大」排序，並標出哪些是我方也會玩的。在 Hard Fearless 下，要讓對手之後都不能用某隻英雄，方法是我方自己先選走它。
+- **偵查（Scouting）**：讀入過去系列賽的選角紀錄，看一支隊伍有哪些重複的習慣：第一輪 ban 常 ban 誰、每個位置常選哪些英雄、通常在第幾場選，以及哪些英雄只在系列賽打到第 3 場以後才出現。每個數字都附上樣本數（例如「3 個系列賽裡有 3 個」），也可以把這些英雄加進該隊的英雄池。
 - **規則**：Hard Fearless（選過的英雄雙方都不能再用，這是 LoL 職業賽採用的規則）、Soft Fearless（只有選過的那隊不能再用），或不使用 Fearless。另外可以打開「決勝局全部解鎖」。Ban 不會延續到下一場。
 - **自己的資料**：可以在 App 裡直接編輯英雄池、匯入 CSV，也可以把整個系列賽存成 JSON 檔，之後再讀回來。
 
@@ -37,6 +38,10 @@ App 打開時會載入一組虛構的 BO5：**Skyforge** 對 **Iron Wolves**，�
 3. **Ban 與搶選目標**：Iron Wolves 的打野 Hollow 只剩 Gragas、Wukong、Nidalee，所以第 3 場用 3 個 ban 就能讓他沒有拿手英雄可選。從整個系列賽來看，Iron Wolves 最大的弱點是 Gragas，因為他們的上路和打野都要靠它。K'Sante 被標成**關鍵選角**：先選走它，同時保住 Skyforge 的上路，又打亂 Iron Wolves 的安排。
 
    ![Ban 與搶選目標](docs/images/targets.png)
+
+4. **偵查**：示範的歷史紀錄（三個虛構的 Iron Wolves 系列賽）說明了原因：他們 12 場裡有 11 場在第一輪 ban 掉 Jayce，每個系列賽第 1 場都先拿 Sejuani，而從第 3 場開始，打野只玩 Gragas、Wukong 和 Nidalee。Gragas 同時也是他們上路在系列賽後段會拿的英雄，所以它特別關鍵。
+
+   ![從過去的選角紀錄偵查](docs/images/scouting.png)
 
 ## 在自己電腦上執行
 
@@ -85,6 +90,20 @@ Skyforge,Halcyon,Mid,Galio,practice
 python scripts/update_champions.py
 ```
 
+### 偵查用的選角紀錄
+
+**Scouting** 分頁讀取過去的選角紀錄，每一列是一隊的一場比賽：
+
+```csv
+date,series,game,team,opponent,side,result,top,jungle,mid,bot,support,bans
+2026-11-01,IW-REDLINE,1,Iron Wolves,Redline,red,win,Ornn,Sejuani,Azir,Kai'Sa,Rell,Jayce;Yone;Zeri;Maokai;Lucian
+```
+
+- `series` 用來把同一個系列賽的場次歸在一起，`game` 是第幾場。
+- `bans` 是這隊自己的 ban，照選角順序用 `;` 隔開，前三個算第一輪 ban。
+- `date`、`opponent`、`side`、`result` 可以不填。只需要放你想偵查的隊伍的資料。
+- 試算表可以直接存成 CSV，欄位名稱照上面就好。完整範例在 `data/sample_history.csv`。
+
 ## 運作原理
 
 剩下的系列賽被當成一個配對問題：每個還沒選的「選手 × 場次」格子，都要配到一隻不同的、在該選手英雄池裡的英雄。如果找不到能填滿所有格子的配法，就代表這隊沒辦法全程用拿手英雄打完。這時系統會找出「英雄不夠分的最小那群選手和場次」，直接點名。完整的說明和分數怎麼算，請看 [METHODOLOGY.md](METHODOLOGY.md)（英文）。
@@ -96,7 +115,8 @@ python scripts/update_champions.py
 - 系統不知道對手會選什麼。「有風險」一次只檢查對手的一個選角，不會窮舉所有組合。
 - 沒有考慮藍紅方和選角順序。關鍵選角要在對手之前選到才有用。
 - Ban 建議只看已經打完的場次，還不能輸入正在進行中那一場的 ban。
-- 英雄池目前要手動輸入或匯入 CSV，還不能從比賽數據自動匯入。
+- 英雄池和選角紀錄目前來自 CSV 或 App 內的表格，還不能直接從 GRID 或其他比賽數據匯入。
+- 偵查只統計發生過的事，不考慮版本差異；樣本少就照實顯示樣本少，不會說成趨勢。
 
 ## 專案結構
 
@@ -106,8 +126,9 @@ fearless/models.py      系列賽、隊伍、選手、場次的資料結構
 fearless/rules.py       某隊在某場有哪些英雄被鎖住
 fearless/feasibility.py 配對演算法、缺英雄的說明、沙盤推演檢查
 fearless/analysis.py    警告、ban 與搶選目標、關鍵選角
+fearless/history.py     選角紀錄 CSV 與偵查統計
 fearless/data.py        Data Dragon 英雄列表、CSV 和 JSON 檔案
-data/                   英雄列表、示範英雄池和示範系列賽
+data/                   英雄列表、示範英雄池、示範系列賽和示範選角紀錄
 tests/                  pytest 測試，包含用 Streamlit AppTest 寫的介面測試
 ```
 

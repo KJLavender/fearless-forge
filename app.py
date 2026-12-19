@@ -22,7 +22,7 @@ from fearless.data import (
     write_pools_csv,
 )
 from fearless.feasibility import Slot, check_team, plural, validate_plan
-from fearless.history import insights, merge_pools, pools_from_history, read_history_csv, tendencies
+from fearless.history import evidence, insights, merge_pools, pools_from_history, read_history_csv, tendencies
 from fearless.models import ROLES, TIERS, FearlessRule, Game, Mode, Series
 from fearless.rules import FIRST_PHASE_BANS, is_reset_game, locked_for, validate_game
 
@@ -375,6 +375,9 @@ with tab_plan:
 
 with tab_scout:
     plan = current_plan()
+    their_history = tendencies(st.session_state.history, them)
+    if not their_history.games:
+        their_history = None
     if not remaining:
         st.info("Nothing to analyse: the series is over.")
     else:
@@ -397,6 +400,10 @@ with tab_scout:
                 )
                 if b.shared:
                     st.caption("Your team loses these for this game too: " + ", ".join(NAME(c) for c in b.shared))
+                if their_history:
+                    notes = [f"{NAME(c)}: {note}" for c in b.bans if (note := evidence(their_history, c))]
+                    if notes:
+                        st.caption(f"History ({their_history.series} series): " + " · ".join(notes))
         if not sure:
             st.success(f"No {them} player can be banned out with the first {FIRST_PHASE_BANS} bans.")
         if dodgeable:
@@ -425,7 +432,10 @@ with tab_scout:
                 c1.markdown(champ_row([t.champion]), unsafe_allow_html=True)
                 badge = " · ✅ **you can play it** - pick it to deny it" if (
                     t.we_can_play and series.rule.mode is Mode.HARD) else ""
-                c2.markdown(f"**{NAME(t.champion)}** · pressure score {t.score:g}{badge}  \n{t.explanation}")
+                note = evidence(their_history, t.champion) if their_history else None
+                history_line = f"  \n*History: {note}*" if note else ""
+                c2.markdown(f"**{NAME(t.champion)}** · pressure score {t.score:g}{badge}  \n{t.explanation}"
+                            + history_line)
 
         st.subheader(f"Your weak spots ({us})")
         ours = check_team(series, us, plan, include_practice=include_practice)

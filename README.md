@@ -22,6 +22,7 @@ Most teams track Fearless picks in a spreadsheet. A sheet can show which champio
 - **Ban & deny targets**, in two parts, because bans and picks do different things:
   - *Bans for the next game*: a ban only lasts one game, so it can't take a champion away for the series. What it can do is cover every champion a thin pool has left. The app lists opponent players whose remaining champions fit in your first three bans. Those come before any pick, so the opponent can't dodge them by picking that player early.
   - *Deny targets for the rest of the series*: ranks the opponent's champions by how much losing them for good would hurt their series, and marks the ones you can play yourself. Under Hard Fearless, picking a champion yourself is how you take it away for good.
+- **Scouting**: load the drafts of earlier series and see what a team repeats: which champions it bans in the first ban phase, which champions each role picks and in which game, and which champions only show up once a series reaches game 3. Every number comes with its sample size ("in 3 of 3 series"), and the champions can be added to that team's pools.
 - **Rules**: Hard Fearless (a pick locks the champion for both teams; this is the rule LoL Esports uses), Soft Fearless (locks it only for the team that picked it), or no Fearless. There is an optional "unlock everything for the final game" switch. Bans never carry over.
 - **Your own data**: edit pools in the app, import a CSV, and save or load the whole series as a JSON file.
 
@@ -37,6 +38,10 @@ The app opens with a made-up best-of-5 between **Skyforge** and **Iron Wolves**,
 3. **Ban & deny targets**: Iron Wolves' jungler Hollow has only Gragas, Wukong and Nidalee left, so three bans in game 3 leave Hollow with nothing from their pool. For the rest of the series, Gragas is their biggest weak spot, because both their top laner and jungler need it. K'Sante shows up as a **key pick**: taking it protects Skyforge's top lane and breaks Iron Wolves' plan at the same time.
 
    ![Ban and deny targets](docs/images/targets.png)
+
+4. **Scouting**: the demo history (three made-up Iron Wolves series) shows why: they ban Jayce in the first phase in 11 of 12 games, open with Sejuani in game 1 of every series, and from game 3 on their jungler only plays Gragas, Wukong and Nidalee. Gragas is also their top laner's late-series pick, which is why it matters so much.
+
+   ![Scouting from past drafts](docs/images/scouting.png)
 
 ## Run it locally
 
@@ -85,6 +90,20 @@ The champion list comes from Riot's Data Dragon and is stored in `data/champions
 python scripts/update_champions.py
 ```
 
+### Draft history for scouting
+
+The **Scouting** tab reads past drafts, one row per team per game:
+
+```csv
+date,series,game,team,opponent,side,result,top,jungle,mid,bot,support,bans
+2026-11-01,IW-REDLINE,1,Iron Wolves,Redline,red,win,Ornn,Sejuani,Azir,Kai'Sa,Rell,Jayce;Yone;Zeri;Maokai;Lucian
+```
+
+- `series` groups the games of one series, and `game` is the game number in it.
+- `bans` are the team's own bans in draft order, separated by `;`. The first three count as the first ban phase.
+- `date`, `opponent`, `side` and `result` are optional. You only need rows for the teams you want to scout.
+- A spreadsheet export works: save it as CSV with these column names. `data/sample_history.csv` is a full example.
+
 ## How it works
 
 The rest of a series is treated as a matching problem. Each (player, game) slot that still needs a pick has to be matched to a different champion from that player's pool. If no matching covers every slot, the team can't finish on comfort picks. The app then finds the smallest group of players and games that is short of champions and names it. The full write-up, with the reasoning behind the scores, is in [METHODOLOGY.md](METHODOLOGY.md).
@@ -96,7 +115,8 @@ The rest of a series is treated as a matching problem. Each (player, game) slot 
 - It doesn't know what the opponent will pick. "At risk" checks one enemy pick at a time; it doesn't search every combination.
 - It doesn't model sides or pick order. A key pick only helps if you get to pick it before the opponent does.
 - Ban suggestions look at the games already played. You can't yet enter the bans of a game that is still in progress.
-- Pools are entered by hand or by CSV. There is no import from match data yet.
+- Pools and draft history come from CSV files or the in-app editor. There is no direct import from GRID or other match data yet.
+- Scouting counts what happened. It doesn't weigh patches, and a small sample is shown as a small sample, not as a trend.
 
 ## Project layout
 
@@ -106,8 +126,9 @@ fearless/models.py      Series, teams, players, games
 fearless/rules.py       Which champions are locked for a team in a given game
 fearless/feasibility.py Matching, shortfall explanations, plan checks
 fearless/analysis.py    Warnings, ban/deny targets, key picks
+fearless/history.py     Draft history CSV and scouting tendencies
 fearless/data.py        Data Dragon champion list, CSV and JSON files
-data/                   Champion list, demo pools and demo series
+data/                   Champion list, demo pools, demo series and demo draft history
 tests/                  pytest suite, including UI tests with Streamlit's AppTest
 ```
 

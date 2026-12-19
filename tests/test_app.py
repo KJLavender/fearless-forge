@@ -39,6 +39,8 @@ def test_app_loads_demo_series():
     assert "Ridge has only 3 usable champions for game 3" in text
     assert "Ridge** can be banned out in game 3 with 3 bans" in text
     assert "banning K'Sante early" not in text and "or banning" not in text
+    # Targets carry evidence from the demo history.
+    assert "History: their top picked it in 1 of 3 series (in game 4)" in text
 
 
 def test_double_ban_is_rejected():
