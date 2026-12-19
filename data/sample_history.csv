@@ -1,0 +1,20 @@
+date,series,game,team,opponent,side,result,top,jungle,mid,bot,support,bans
+2026-10-18,IW-NOVA,1,Iron Wolves,Nova,blue,win,Ornn,Sejuani,Azir,Varus,Rell,Jayce;Yone;Xayah;Maokai;Ezreal
+2026-10-18,IW-NOVA,2,Iron Wolves,Nova,red,loss,Renekton,Lee Sin,Orianna,Kalista,Leona,Jayce;Xayah;Aphelios;Viego;Rakan
+2026-10-18,IW-NOVA,3,Iron Wolves,Nova,blue,win,Rumble,Wukong,Ahri,Kai'Sa,Nautilus,Jayce;Yone;Corki;Skarner;Poppy
+2026-10-18,IW-NOVA,4,Iron Wolves,Nova,red,win,K'Sante,Gragas,Taliyah,Ashe,Alistar,Jayce;Xayah;Lucian;Nocturne;Bard
+2026-11-01,IW-REDLINE,1,Iron Wolves,Redline,red,win,Ornn,Sejuani,Azir,Kai'Sa,Rell,Jayce;Yone;Zeri;Maokai;Lucian
+2026-11-01,IW-REDLINE,2,Iron Wolves,Redline,blue,loss,Rumble,Vi,Taliyah,Varus,Nautilus,Jayce;Xayah;Aphelios;Skarner;Poppy
+2026-11-01,IW-REDLINE,3,Iron Wolves,Redline,red,win,Renekton,Gragas,Orianna,Ashe,Leona,Jayce;Yone;Corki;Viego;Rakan
+2026-11-22,IW-GLACIER,1,Iron Wolves,Glacier,blue,win,Ornn,Sejuani,Azir,Varus,Rell,Jayce;Yone;Xayah;Maokai;Ezreal
+2026-11-22,IW-GLACIER,2,Iron Wolves,Glacier,red,loss,Renekton,Xin Zhao,Ahri,Ashe,Alistar,Jayce;Xayah;Aphelios;Viego;Rakan
+2026-11-22,IW-GLACIER,3,Iron Wolves,Glacier,blue,win,K'Sante,Lee Sin,Orianna,Kalista,Leona,Jayce;Yone;Corki;Skarner;Poppy
+2026-11-22,IW-GLACIER,4,Iron Wolves,Glacier,red,loss,Gragas,Wukong,Syndra,Kai'Sa,Nautilus,Jayce;Xayah;Lucian;Nocturne;Bard
+2026-11-22,IW-GLACIER,5,Iron Wolves,Glacier,blue,loss,Sion,Nidalee,Taliyah,Jinx,Braum,Yone;Xayah;Zeri;Maokai;Lucian
+2026-10-25,SKY-REDLINE,1,Skyforge,Redline,blue,win,Jayce,Vi,Taliyah,Kai'Sa,Rakan,Corki;Kalista;Sejuani;Lee Sin;Rell
+2026-10-25,SKY-REDLINE,2,Skyforge,Redline,red,win,Gnar,Xin Zhao,Yone,Xayah,Nautilus,Corki;Kalista;Azir;Gragas;Renata Glasc
+2026-11-15,SKY-NOVA,1,Skyforge,Nova,red,win,Rumble,Vi,Jayce,Kai'Sa,Rakan,Kalista;Corki;Sejuani;Lee Sin;Ornn
+2026-11-15,SKY-NOVA,2,Skyforge,Nova,blue,loss,Gnar,Sejuani,Taliyah,Ezreal,Nautilus,Kalista;Corki;Azir;Gragas;Rell
+2026-11-15,SKY-NOVA,3,Skyforge,Nova,blue,win,Aatrox,Xin Zhao,Yone,Varus,Rell,Kalista;Corki;Ahri;Lee Sin;Leona
+2026-11-15,SKY-NOVA,4,Skyforge,Nova,red,loss,Renekton,Wukong,Azir,Xayah,Leona,Kalista;Corki;Orianna;Viego;Braum
+2026-11-15,SKY-NOVA,5,Skyforge,Nova,blue,win,K'Sante,Maokai,Sylas,Jinx,Alistar,Corki;Kalista;Ashe;Nocturne;Thresh

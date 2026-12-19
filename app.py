@@ -22,6 +22,7 @@ from fearless.data import (
     write_pools_csv,
 )
 from fearless.feasibility import Slot, check_team, plural, validate_plan
+from fearless.history import insights, merge_pools, pools_from_history, read_history_csv, tendencies
 from fearless.models import ROLES, TIERS, FearlessRule, Game, Mode, Series
 from fearless.rules import FIRST_PHASE_BANS, is_reset_game, locked_for, validate_game
 
@@ -29,6 +30,7 @@ st.set_page_config(page_title="Fearless Forge", page_icon="⚒️", layout="wide
 
 SAMPLE_SERIES = DATA_DIR / "sample_series.json"
 SAMPLE_POOLS = DATA_DIR / "sample_pools.csv"
+SAMPLE_HISTORY = DATA_DIR / "sample_history.csv"
 STATUS_TEXT = {
     "ok": ("success", "Can finish the series on pool champions."),
     "at_risk": ("warning", "Can finish, but one enemy pick could break it."),
@@ -41,10 +43,12 @@ st.html(
 .champ-row {display:flex; flex-wrap:wrap; gap:4px; margin:2px 0 8px 0;}
 .champ {position:relative; width:44px; text-align:center; font-size:10px; line-height:1.1;}
 .champ img {width:40px; height:40px; border-radius:6px; border:2px solid #3a3f4b;}
+.champ span {display:block;}
 .champ.main img {border-color:#c9a227;}
 .champ.practice img {border-style:dashed;}
 .champ.locked img {filter:grayscale(100%) brightness(45%);}
 .champ.locked span {text-decoration:line-through; opacity:.55;}
+.champ.wide {width:66px;}
 .champ.planned img {outline:3px solid #2f9e44;}
 .legend {font-size:12px; opacity:.8;}
 </style>
@@ -76,6 +80,9 @@ def clear_plan() -> None:
 
 if "series" not in st.session_state:
     load_sample()
+if "history" not in st.session_state:
+    st.session_state.history = read_history_csv(SAMPLE_HISTORY.read_text(encoding="utf-8"), db)
+    st.session_state.history_source = "demo"
 
 series: Series = st.session_state.series
 team_names = [t.name for t in series.teams]
@@ -98,12 +105,18 @@ def current_plan() -> dict[Slot, str]:
     return plan
 
 
-def champ_html(champ: str, css: str = "", title: str = "") -> str:
+def champ_html(champ: str, css: str = "", title: str = "", label: str = "") -> str:
     tip = html.escape(title or NAME(champ))
     return (
         f'<div class="champ {css}" title="{tip}"><img src="{db.icon_url(champ)}" alt="{tip}">'
-        f"<span>{html.escape(NAME(champ))}</span></div>"
+        f"<span>{html.escape(label or NAME(champ))}</span></div>"
     )
+
+
+def champ_row_counts(items: Iterable[tuple[str, str]]) -> str:
+    """Icons with a custom label under each, e.g. "Sejuani 3/3"."""
+    cells = "".join(champ_html(c, "wide", label, label) for c, label in items)
+    return f'<div class="champ-row">{cells}</div>'
 
 
 def champ_row(
@@ -169,8 +182,8 @@ if remaining:
 else:
     st.markdown(f"**Best of {series.best_of}** · {score} · **series finished**")
 
-tab_status, tab_draft, tab_plan, tab_scout, tab_setup = st.tabs(
-    ["📊 Overview", "📝 Draft log", "🧪 Series planner", "🎯 Ban & deny targets", "⚙️ Setup"]
+tab_status, tab_draft, tab_plan, tab_scout, tab_history, tab_setup = st.tabs(
+    ["📊 Overview", "📝 Draft log", "🧪 Series planner", "🎯 Ban & deny targets", "🔎 Scouting", "⚙️ Setup"]
 )
 
 
@@ -427,6 +440,88 @@ with tab_scout:
             )
         if not ours.breakers and not our_out:
             st.success(f"No single {them} pick breaks your plan, and none of your players can be banned out.")
+
+
+# --------------------------------------------------------------------------- scouting from past drafts
+
+with tab_history:
+    st.subheader("Scouting from past drafts")
+    st.write(
+        "Load the drafts of earlier series, one row per team per game. Fearless Forge shows what a team "
+        "repeats and how its picks change once a series reaches game 3, 4 or 5. Every number comes with "
+        "the sample it is based on."
+    )
+    history = st.session_state.history
+    source = st.session_state.get("history_source", "demo")
+    c1, c2 = st.columns([3, 2])
+    hist_upload = c1.file_uploader("Load a draft history CSV", type=["csv"], key="history_upload")
+    if hist_upload is not None and st.session_state.get("loaded_history") != hist_upload.file_id:
+        try:
+            st.session_state.history = read_history_csv(hist_upload.getvalue().decode("utf-8-sig"), db)
+            st.session_state.history_source = hist_upload.name
+            st.session_state.loaded_history = hist_upload.file_id
+            st.rerun()
+        except PoolImportError as exc:
+            st.error("Could not read that history:\n\n" + str(exc).replace("\n", "  \n"))
+    c2.download_button("Download the demo history CSV", SAMPLE_HISTORY.read_text(encoding="utf-8"),
+                       "sample_history.csv", "text/csv")
+    if source == "demo":
+        st.caption("Showing the demo history: made-up past series for the two demo teams.")
+    else:
+        st.caption(f"Showing {source}.")
+
+    teams_in_history = sorted({g.team for g in history})
+    if not teams_in_history:
+        st.info("No games in this history file.")
+    else:
+        default = them if them in teams_in_history else teams_in_history[0]
+        scout_team = st.selectbox("Team to scout", teams_in_history, index=teams_in_history.index(default),
+                                  key="scout_team")
+        t = tendencies(history, scout_team)
+        st.markdown(
+            f"**Sample:** {plural(t.games, 'game')} in {t.series} series, {t.wins} won · "
+            + " · ".join(f"game {n}: {c}" for n, c in t.games_by_number.items())
+        )
+        found = insights(t, NAME)
+        st.markdown("**What repeats**")
+        if found:
+            st.markdown("\n".join(f"- {line}" for line in found))
+        else:
+            st.caption("Nothing repeats often enough to call it a habit yet.")
+
+        st.markdown("**Picks by role** (number of series the champion was picked in)")
+        for role, tallies in t.series_picks_by_role.items():
+            if tallies:
+                st.markdown(
+                    f"{role}" + champ_row_counts([(x.champion, f"{NAME(x.champion)} {x.count}/{x.of}") for x in tallies]),
+                    unsafe_allow_html=True,
+                )
+        st.markdown(f"**First-phase bans** (number of games out of {t.games})")
+        st.markdown(champ_row_counts([(x.champion, f"{NAME(x.champion)} {x.count}/{x.of}")
+                                      for x in t.first_phase_bans[:10]]), unsafe_allow_html=True)
+        st.markdown("**Picks by game number**: how the draft shifts as Fearless locks build up")
+        for n, tallies in t.picks_by_number.items():
+            st.markdown(f"Game {n} ({plural(t.games_by_number[n], 'game')})"
+                        + champ_row_counts([(x.champion, f"{NAME(x.champion)} {x.count}") for x in tallies]),
+                        unsafe_allow_html=True)
+
+        if scout_team in team_names:
+            pools = pools_from_history(history, scout_team)
+            st.caption(
+                f"Pools from history: played 3+ times = main, twice = ok, once = practice. Adding them keeps "
+                f"the current {scout_team} champions and only raises tiers."
+            )
+
+            def add_history_pools(team_name: str = scout_team, found_pools=pools) -> None:
+                changes = merge_pools(st.session_state.series.team(team_name), found_pools)
+                st.session_state.history_merge_msg = (
+                    "Added to the pools: " + "; ".join(changes) if changes
+                    else f"The {team_name} pools already had every champion from the history. Tiers were updated."
+                )
+
+            st.button(f"Add history champions to the {scout_team} pools", on_click=add_history_pools)
+            if msg := st.session_state.pop("history_merge_msg", None):
+                st.success(msg)
 
 
 # --------------------------------------------------------------------------- setup

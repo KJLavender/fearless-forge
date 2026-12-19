@@ -139,3 +139,16 @@ def test_setup_apply_changes_best_of():
     s = at.session_state["series"]
     assert s.best_of == 3 and len(s.games) == 2  # games kept, pools unchanged
     assert s.remaining_games() == [3]
+
+
+def test_scouting_tab_shows_tendencies_and_merges_pools():
+    at = run_app()
+    text = all_text(at)
+    assert "Iron Wolves bans Jayce in the first ban phase in 11 of 12 games (92%)." in text
+    assert "Gragas is their late-series flex pick" in text
+    assert "12 games in 3 series" in text
+    label = "Add history champions to the Iron Wolves pools"
+    at.button[[b.label for b in at.button].index(label)].click()
+    at.run()
+    assert not at.exception
+    assert any("already had every champion" in s.value or "Added to the pools" in s.value for s in at.success)
