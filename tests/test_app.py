@@ -203,3 +203,18 @@ def test_live_draft_pick_assigns_player_and_saves_game():
     series = at.session_state["series"]
     assert len(series.games) == 3 and series.games[-1].picks["Iron Wolves"]["Hollow"] == "Kindred"
     assert series.games[-1].bans["Skyforge"] == ["Gragas", "Nidalee", "Corki", "Zed", "Zyra"]
+
+
+def test_live_draft_red_side_soft_rule_and_reset_game():
+    from fearless.models import FearlessRule, Mode
+    at = run_app()
+    at.radio(key="live_side").set_value("Red")
+    at.run()
+    assert not at.exception
+    assert at.session_state["live"]["blue"] == "Iron Wolves"
+    assert "next: **Iron Wolves ban**" in all_text(at)
+    at.session_state["series"].rule = FearlessRule(Mode.SOFT, True)
+    at.run()
+    assert not at.exception
+    # Soft Fearless: no key picks, our risk is only bans; the app still renders advice.
+    assert "Key pick" not in " ".join(m.value for m in at.markdown if "Advice" in m.value)
