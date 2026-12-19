@@ -6,7 +6,7 @@ Fearless Forge 是給英雄聯盟教練用的工具，幫你把整個 Fearless D
 
 Fearless Draft（無畏選角）的規則是：BO3 或 BO5 裡，前面場次選過的英雄，後面場次就不能再選。所以每一次選角，都可能用掉第 4、5 場還需要的英雄。Fearless Forge 會幫你記下每位選手還剩哪些英雄，在有人快沒英雄可用之前先警告你，並指出對手哪位選手可以被 ban 到沒英雄、哪些英雄值得搶先選走。
 
-直接在瀏覽器試用：https://fearless-forge.streamlit.app（打開時已經載入一組示範系列賽）。
+直接在瀏覽器試用：https://fearless-forge.streamlit.app（打開時已經載入一組示範系列賽）。Demo 影片（不到 3 分鐘，英文字幕）：https://youtu.be/Ei17AjUjxoQ
 
 ![示範系列賽總覽](docs/images/overview.png)
 

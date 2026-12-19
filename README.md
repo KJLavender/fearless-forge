@@ -6,7 +6,7 @@ Fearless Forge helps League of Legends coaches plan a whole Fearless Draft serie
 
 In Fearless Draft, a champion picked in one game of a best-of-3 or best-of-5 can't be picked again later in that series. Every pick uses up a champion you might need in game 4 or 5. Fearless Forge keeps track of what each player still has. It warns you before someone runs out, and it points at the opponent players you can ban out and the champions worth taking first.
 
-Try it in the browser: https://fearless-forge.streamlit.app (it opens with a demo series loaded).
+Try it in the browser: https://fearless-forge.streamlit.app (it opens with a demo series loaded). Demo video (under 3 minutes): https://youtu.be/Ei17AjUjxoQ
 
 ![Overview of the demo series](docs/images/overview.png)
 
