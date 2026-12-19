@@ -16,6 +16,7 @@ Most teams track Fearless picks in a spreadsheet. A sheet can show which champio
 
 ## What it does
 
+- **Live draft**: enter the game in progress step by step, in tournament order (3 bans each, 3 picks each, 2 bans each, 2 picks each). After every step the advice updates: which opponent player can still be banned out with the bans you have left, which of your players needs to be picked early before they get banned out, whether the key pick is still open, what an enemy pick just did to your series, and what the opponent picked in this game number in past series. The finished draft is saved to the draft log.
 - **Draft log**: enter each game's picks, bans and winner. Locked champions drop out of the pick lists and turn grey everywhere.
 - **Overview**: for both teams, checks whether every player can finish the series on champions from their own pool. You get one of three answers: *OK*, *at risk* (one enemy pick would break it) or *can't finish*, with the exact players and games that come up short. It also warns when a player has so few champions left that the other team can ban all of them.
 - **Series planner**: pencil in picks for the games still to come. The whole plan is checked at once, and it shows one way to fill the empty slots.
@@ -39,7 +40,11 @@ The app opens with a made-up best-of-5 between **Skyforge** and **Iron Wolves**,
 
    ![Ban and deny targets](docs/images/targets.png)
 
-4. **Scouting**: the demo history (three made-up Iron Wolves series) shows why: they ban Jayce in the first phase in 11 of 12 games, open with Sejuani in game 1 of every series, and from game 3 on their jungler only plays Gragas, Wukong and Nidalee. Gragas is also their top laner's late-series pick, which is why it matters so much.
+4. **Live draft**: play game 3 on blue. Ban Gragas and Nidalee, then take Wukong with the first pick. The advice turns green: Hollow has nothing from their pool left in this game, and Iron Wolves can no longer finish the series on pool champions.
+
+   ![Live draft advice after a ban-out](docs/images/live.png)
+
+5. **Scouting**: the demo history (three made-up Iron Wolves series) shows why: they ban Jayce in the first phase in 11 of 12 games, open with Sejuani in game 1 of every series, and from game 3 on their jungler only plays Gragas, Wukong and Nidalee. Gragas is also their top laner's late-series pick, which is why it matters so much.
 
    ![Scouting from past drafts](docs/images/scouting.png)
 
@@ -113,8 +118,8 @@ The rest of a series is treated as a matching problem. Each (player, game) slot 
 - A player's pool is just a list of champions they're willing to play. The app doesn't know about matchups, patches or team compositions.
 - It assumes the series could go the full distance, since that's the case you have to be ready for.
 - It doesn't know what the opponent will pick. "At risk" checks one enemy pick at a time; it doesn't search every combination.
-- It doesn't model sides or pick order. A key pick only helps if you get to pick it before the opponent does.
-- Ban suggestions look at the games already played. You can't yet enter the bans of a game that is still in progress.
+- Pick order is only modeled in the live draft. The other tabs plan for the series as a whole, so a key pick there only helps if you get to pick it before the opponent does.
+- The live draft doesn't know which player an enemy pick is for until you say so, and it doesn't predict their next pick beyond what the history shows.
 - Pools and draft history come from CSV files or the in-app editor. There is no direct import from GRID or other match data yet.
 - Scouting counts what happened. It doesn't weigh patches, and a small sample is shown as a small sample, not as a trend.
 
@@ -126,6 +131,8 @@ fearless/models.py      Series, teams, players, games
 fearless/rules.py       Which champions are locked for a team in a given game
 fearless/feasibility.py Matching, shortfall explanations, plan checks
 fearless/analysis.py    Warnings, ban/deny targets, key picks
+fearless/draft.py       One game's draft in tournament order
+fearless/live.py        Advice during a draft in progress
 fearless/history.py     Draft history CSV and scouting tendencies
 fearless/data.py        Data Dragon champion list, CSV and JSON files
 data/                   Champion list, demo pools, demo series and demo draft history
