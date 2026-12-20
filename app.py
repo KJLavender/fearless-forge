@@ -24,7 +24,16 @@ from fearless.data import (
 from fearless.draft import BAN, DRAFT_ORDER, DraftState
 from fearless.feasibility import Slot, check_team, plural, validate_plan
 from fearless.live import live_advice
-from fearless.history import evidence, insights, merge_pools, pools_from_history, read_history_csv, tendencies
+from fearless.history import (
+    evidence,
+    insights,
+    merge_pools,
+    pools_from_history,
+    read_history_csv,
+    series_to_history,
+    tendencies,
+    write_history_csv,
+)
 from fearless.models import ROLES, TIERS, FearlessRule, Game, Mode, Series
 from fearless.rules import FIRST_PHASE_BANS, is_reset_game, locked_for, validate_game
 
@@ -597,6 +606,13 @@ with tab_history:
             st.error("Could not read that history:\n\n" + str(exc).replace("\n", "  \n"))
     c2.download_button("Download the demo history CSV", SAMPLE_HISTORY.read_text(encoding="utf-8"),
                        "sample_history.csv", "text/csv")
+    if series.games:
+        c2.download_button(
+            "Download this series as draft history",
+            write_history_csv(series_to_history(series, "this-series"), NAME),
+            "this-series_history.csv",
+            "text/csv",
+        )
     if source == "demo":
         st.caption("Showing the demo history: made-up past series for the two demo teams.")
     else:

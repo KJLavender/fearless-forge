@@ -20,7 +20,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
 from .data import ChampionDB, PoolImportError
-from .models import ROLES, Team
+from .models import ROLES, Series, Team
 from .rules import FIRST_PHASE_BANS
 
 HISTORY_COLUMNS = ("date", "series", "game", "team", "opponent", "side", "result",
@@ -112,6 +112,46 @@ def read_history_csv(text: str, db: ChampionDB) -> list[HistoryGame]:
     if errors:
         raise PoolImportError("\n".join(errors))
     return games
+
+
+def series_to_history(series: Series, series_id: str, date: str = "") -> list[HistoryGame]:
+    """Convert each team's played games into rows for scouting history."""
+    history = []
+    for game in series.games:
+        for team in series.teams:
+            player_picks = game.picks.get(team.name, {})
+            picks = {
+                player.role: player_picks[player.name]
+                for player in team.players
+                if player_picks.get(player.name)
+            }
+            won = None if game.winner is None else game.winner == team.name
+            history.append(HistoryGame(
+                date, series_id, game.number, team.name, series.opponent(team.name).name, "", won, picks,
+                list(game.bans.get(team.name, [])),
+            ))
+    return history
+
+
+def write_history_csv(games: list[HistoryGame], namer: Callable[[str], str] = str) -> str:
+    """Write history rows in the CSV format accepted by the history importer."""
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerow(HISTORY_COLUMNS)
+    for game in games:
+        result = "" if game.won is None else "win" if game.won else "loss"
+        writer.writerow([
+            game.date,
+            game.series,
+            game.game,
+            game.team,
+            game.opponent,
+            game.side,
+            result,
+            *(namer(game.picks[role]) if role in game.picks else "" for role in ROLES),
+            ";".join(namer(champ) for champ in game.bans),
+        ])
+    return buf.getvalue()
 
 
 @dataclass

@@ -1,14 +1,19 @@
+import csv
+import io
+
 import pytest
 
 from conftest import make_team
-from fearless.data import PoolImportError, load_champions
+from fearless.data import PoolImportError, load_champions, series_from_json
 from fearless.history import (
     evidence,
     insights,
     merge_pools,
     pools_from_history,
     read_history_csv,
+    series_to_history,
     tendencies,
+    write_history_csv,
 )
 from fearless.data import DATA_DIR
 
@@ -22,6 +27,69 @@ def db():
 
 def rows(*lines):
     return HEADER + "\n".join(lines) + "\n"
+
+
+@pytest.fixture
+def sample_series():
+    return series_from_json((DATA_DIR / "sample_series.json").read_text(encoding="utf-8"))
+
+
+def test_series_to_history_exports_each_team_game(sample_series):
+    history = series_to_history(sample_series, "S1")
+
+    assert len(history) == 4
+    by_team_game = {(game.team, game.game): game for game in history}
+    expected = {
+        ("Skyforge", 1): (
+            "Iron Wolves",
+            {"Top": "Rumble", "Jungle": "Vi", "Mid": "Taliyah", "Bot": "Kaisa", "Support": "Rakan"},
+            ["Corki", "Ashe", "Leona", "LeeSin", "Kalista"],
+            True,
+        ),
+        ("Iron Wolves", 1): (
+            "Skyforge",
+            {"Top": "Ornn", "Jungle": "Sejuani", "Mid": "Azir", "Bot": "Varus", "Support": "Rell"},
+            ["Yone", "Jayce", "Xayah", "Maokai", "Ezreal"],
+            False,
+        ),
+        ("Skyforge", 2): (
+            "Iron Wolves",
+            {"Top": "Gnar", "Jungle": "XinZhao", "Mid": "Yone", "Bot": "Ezreal", "Support": "Nautilus"},
+            ["Syndra", "Gragas", "Sivir", "Thresh", "KSante"],
+            False,
+        ),
+        ("Iron Wolves", 2): (
+            "Skyforge",
+            {"Top": "Renekton", "Jungle": "LeeSin", "Mid": "Orianna", "Bot": "Kalista", "Support": "Leona"},
+            ["Jayce", "Xayah", "Viego", "Braum", "Rakan"],
+            True,
+        ),
+    }
+    for key, (opponent, picks, bans, won) in expected.items():
+        game = by_team_game[key]
+        assert game.team == key[0]
+        assert game.opponent == opponent
+        assert game.series == "S1"
+        assert game.date == ""
+        assert game.side == ""
+        assert game.picks == picks
+        assert game.bans == bans
+        assert game.won is won
+
+
+def test_series_history_csv_round_trip(sample_series, db):
+    history = series_to_history(sample_series, "S1", "2026-01-02")
+
+    assert read_history_csv(write_history_csv(history, db.name), db) == history
+
+
+def test_series_history_without_winner_writes_empty_result(sample_series, db):
+    sample_series.games[0].winner = None
+    history = series_to_history(sample_series, "S1")
+
+    exported = write_history_csv(history, db.name)
+    rows_by_game = list(csv.DictReader(io.StringIO(exported)))
+    assert [row["result"] for row in rows_by_game if row["game"] == "1"] == ["", ""]
 
 
 def test_reads_names_and_bans_in_order(db):
