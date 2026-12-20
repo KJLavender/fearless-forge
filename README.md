@@ -72,6 +72,8 @@ pytest
 
 The code is also checked with PyCharm's code inspections, run from the command line with PyCharm's `inspect.bat`. They caught an unused import, a mutable default argument and loose type hints in the matching code, which are fixed.
 
+One feature was written by Junie, JetBrains' AI coding agent, from a written task: the button in the Scouting tab that downloads the current series as draft history. Its commit is marked as such and was reviewed and tested before it went in.
+
 ## Using your own teams
 
 Champion pools are a CSV file with one row per player and champion:
@@ -108,6 +110,7 @@ date,series,game,team,opponent,side,result,top,jungle,mid,bot,support,bans
 - `bans` are the team's own bans in draft order, separated by `;`. The first three count as the first ban phase.
 - `date`, `opponent`, `side` and `result` are optional. You only need rows for the teams you want to scout.
 - A spreadsheet export works: save it as CSV with these column names. `data/sample_history.csv` is a full example.
+- **Download this series as draft history** in the Scouting tab saves the games you logged in this format, so you can add them to your history file for the next match. The draft log doesn't record sides, so `side` is left empty.
 
 ## How it works
 

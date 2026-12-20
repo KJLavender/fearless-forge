@@ -122,12 +122,14 @@ All of this takes about 5 ms per step for the demo series on a laptop, so the ad
 
 First-phase bans are the first three bans of each game. Insights are only shown when they repeat often enough (60% or more, and at least twice), and every line states its sample. History champions can be merged into a team's pools: 3 or more games makes a champion `main`, 2 makes it `ok`, 1 makes it `practice`, and existing tiers are never lowered.
 
+A logged series can be exported in the same CSV format (`series_to_history`, `write_history_csv`), so the drafts a team plays become scouting data for the next match.
+
 ## 11. How we test it
 
 - The matching is checked against brute force on 200 random small graphs. On every graph we also check the Hall-violator property: each reported group reaches only the champions listed, and the group sizes add up to the number of unfilled slots.
 - Rule tests cover Hard, Soft, no Fearless, the final-game reset, bans not carrying over, and draft validation (including the 5-ban limit and the same champion banned by both teams).
 - Draft tests cover the 20-step order, a full draft into a `Game`, duplicate and Fearless checks, skipped bans, undo, bans left per phase and the error cases. Live advice tests replay the demo game 3: a ban-out, an enemy taking our risk champion, the key pick on our turn, and history picks that are still open.
-- History tests cover CSV errors (collected, not first-only), per-series counting, late-only champions, the flex insight, pool tiers and merging, and the demo history.
+- History tests cover CSV errors (collected, not first-only), per-series counting, late-only champions, the flex insight, pool tiers and merging, the demo history, and exporting a logged series (a write-then-read round trip gives back the same games).
 - Ban-out tests cover Fearless locks, the practice toggle, the final-game reset, the first-phase cut-off and the finished series.
 - Feasibility tests cover flex conflicts, opponent picks locking our champions under Hard Fearless only, planned picks, practice-tier filtering and finished series.
 - The demo series has its own test, so the story shown in the video stays true when the code changes.

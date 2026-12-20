@@ -72,6 +72,8 @@ pytest
 
 程式碼也用 PyCharm 的程式碼檢查掃過（用 PyCharm 附的 `inspect.bat` 從命令列執行）。它找到一個沒用到的 import、一個可變的預設參數，以及配對演算法裡不夠精確的型別標註，這些都已經修好。
 
+有一個功能是交給 Junie（JetBrains 的 AI 寫程式工具）照書面任務寫的，也就是 Scouting 分頁裡「把這個系列賽下載成選角紀錄」的按鈕。那個 commit 有註明，進主線前看過程式也跑過測試。
+
 ## 用自己的隊伍資料
 
 英雄池用 CSV 檔，每一列是一位選手的一隻英雄：
@@ -108,6 +110,7 @@ date,series,game,team,opponent,side,result,top,jungle,mid,bot,support,bans
 - `bans` 是這隊自己的 ban，照選角順序用 `;` 隔開，前三個算第一輪 ban。
 - `date`、`opponent`、`side`、`result` 可以不填。只需要放你想偵查的隊伍的資料。
 - 試算表可以直接存成 CSV，欄位名稱照上面就好。完整範例在 `data/sample_history.csv`。
+- Scouting 分頁的 **Download this series as draft history** 會把這次記錄的比賽存成同樣格式，下一場比賽前可以加進你的選角紀錄檔。比賽紀錄沒有記藍紅方，所以 `side` 會是空的。
 
 ## 運作原理
 
