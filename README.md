@@ -72,7 +72,7 @@ pytest
 
 The code is also checked with PyCharm's code inspections, run from the command line with PyCharm's `inspect.bat`. They caught an unused import, a mutable default argument and loose type hints in the matching code, which are fixed.
 
-One feature was written by Junie, JetBrains' AI coding agent, from a written task: the button in the Scouting tab that downloads the current series as draft history. Its commit is marked as such and was reviewed and tested before it went in.
+One feature was written by Junie, JetBrains' AI coding agent, from a written task: the button in the Scouting tab that downloads the current series as draft history. Its commit is marked as such and was reviewed and tested before it went in. [AI_SHOWCASE.md](AI_SHOWCASE.md) has the task and what happened.
 
 ## Using your own teams
 

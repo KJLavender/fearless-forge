@@ -72,7 +72,7 @@ pytest
 
 程式碼也用 PyCharm 的程式碼檢查掃過（用 PyCharm 附的 `inspect.bat` 從命令列執行）。它找到一個沒用到的 import、一個可變的預設參數，以及配對演算法裡不夠精確的型別標註，這些都已經修好。
 
-有一個功能是交給 Junie（JetBrains 的 AI 寫程式工具）照書面任務寫的，也就是 Scouting 分頁裡「把這個系列賽下載成選角紀錄」的按鈕。那個 commit 有註明，進主線前看過程式也跑過測試。
+有一個功能是交給 Junie（JetBrains 的 AI 寫程式工具）照書面任務寫的，也就是 Scouting 分頁裡「把這個系列賽下載成選角紀錄」的按鈕。那個 commit 有註明，進主線前看過程式也跑過測試。任務內容和過程寫在 [AI_SHOWCASE.md](AI_SHOWCASE.md)（英文）。
 
 ## 用自己的隊伍資料
 
